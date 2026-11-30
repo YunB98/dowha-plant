@@ -342,4 +342,5 @@ def replace_brochure(
         STORAGE_ERRORS.labels(operation="invalidate").inc()
         log.exception("brochure invalidation failed")
     log.info("brochure replaced: admin=%s", admin.username)
+    request_rebuild("brochure replaced")  # 처음 올리면 사이트에 소개서 버튼이 생긴다 (빌드 때 주소를 넣는다)
     return {"brochure_url": public_url(BROCHURE_KEY)}

@@ -265,12 +265,14 @@ def test_delete_image_even_if_s3_fails(admin_client: TestClient, storage: FakeSt
 
 def test_replace_brochure(admin_client: TestClient, storage: FakeStorage, db: Session) -> None:
     key = upload(admin_client, storage, body=PDF, content_type="application/pdf", purpose="brochure")
+    rebuilds = SITE_REBUILD_REQUESTS._value.get()
     res = admin_client.put(f"{A}/settings/brochure", json={"s3_key": key})
     assert res.status_code == 200, res.text
     assert res.json() == {"brochure_url": "https://dowha-plant.shop/files/brochure.pdf"}
     assert storage.objects[("site", "files/brochure.pdf")].content_type == "application/pdf"
     assert key not in storage.keys("media")
     assert storage.invalidations == [["/files/brochure.pdf"]]
+    assert SITE_REBUILD_REQUESTS._value.get() == rebuilds + 1  # 소개서 버튼이 사이트에 생기도록
     assert db.get(Setting, "outreach.brochure_s3_key").value == "files/brochure.pdf"
     assert admin_client.get("/api/v1/store").json()["outreach"]["brochure_url"].endswith("/files/brochure.pdf")
 
