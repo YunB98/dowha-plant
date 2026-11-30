@@ -20,13 +20,15 @@ runs:
 
     # 운영 공개 API에서 내용을 받아 정적 사이트를 만든다.
     # API가 응답하지 않으면 빌드가 실패한다 (빈 사이트 배포 방지).
-    # SITE_STAGE가 live가 아니면 "준비 중" 띠와 noindex가 붙는다. 출시할 때 live로 바꾼다
+    # SITE_STAGE=live: 출시 (2026-11-30). "준비 중" 띠를 떼고 검색엔진에 연다 (robots.txt, sitemap.xml)
+    # 다시 닫으려면 이 줄을 지우면 된다 (띠 + noindex + robots.txt Disallow: /)
     - name: 정적 사이트 빌드 (운영 API 내용)
       shell: bash
       working-directory: frontend
       env:
         CONTENT_SOURCE: api
         API_BASE_URL: ${{ inputs.site-url }}
+        SITE_STAGE: live
       run: |
         npm ci --no-audit --no-fund
         npm run build

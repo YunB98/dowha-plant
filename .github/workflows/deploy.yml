@@ -117,6 +117,9 @@ jobs:
           test -f out/index.html
           test -f out/error.html
           grep -q '찾으시는 페이지가 없어요' out/404.html
+          # 검색엔진용 (출시 뒤 robots.txt가 sitemap.xml을 가리킨다)
+          test -s out/robots.txt
+          grep -q '<loc>https://dowha-plant.shop/</loc>' out/sitemap.xml
 
   deploy:
     name: deploy (prod)
