@@ -54,6 +54,9 @@ services:
       CLOUDFRONT_DISTRIBUTION_ID: ${CLOUDFRONT_DISTRIBUTION_ID}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+      # 사이트 자동 재빌드 (ADR 0030). 비어 있으면 요청을 기록만 한다
+      GITHUB_DISPATCH_TOKEN: ${GITHUB_DISPATCH_TOKEN:-}
+      APP_COMMIT: ${APP_COMMIT:-}
     depends_on:
       postgres:
         condition: service_healthy

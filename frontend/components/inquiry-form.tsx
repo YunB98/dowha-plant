@@ -8,10 +8,9 @@ import Link from "next/link";
 import { type FormEvent, type ReactNode, useState } from "react";
 
 import { readAttribution } from "@/components/attribution";
-import { ORGANIZATION_LABEL } from "@/lib/demo";
+import { AUDIENCES, ORGANIZATION_LABEL } from "@/lib/demo";
 
 const TYPES = [["outreach", "출강"], ["group_visit", "매장 단체 수업"], ["corporate_order", "기업 대량 화분"], ["other", "기타"]] as const;
-const AUDIENCES = [["children", "어린이"], ["teens", "청소년"], ["adults", "성인"], ["seniors", "어르신"], ["mixed", "여러 연령"]] as const;
 const SOURCES = [["search", "검색"], ["instagram", "인스타그램"], ["qr", "QR 카드"], ["referral", "소개"], ["returning", "이용해 본 적 있음"], ["other", "기타"]] as const;
 const PHONE_RE = /^0\d{1,2}[-\s]?\d{3,4}[-\s]?\d{4}$/;
 

@@ -75,6 +75,15 @@ groups:
         annotations:
           summary: "블로그 글을 {{ $value | humanizeDuration }} 동안 가져오지 못했어요. journalctl -u dowha-blog-import 확인"
 
+      # 관리 화면에서 바꾼 내용이 사이트에 반영되지 않는다 (ADR 0030)
+      # failure: 토큰 만료·폐기(401), 권한(403), GitHub 장애 / disabled: 서버에 토큰이 없다
+      - alert: SiteRebuildDispatchFailing
+        expr: increase(dowha_site_rebuild_dispatches_total{result=~"failure|disabled"}[1h]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "사이트 자동 반영 요청 실패({{ $labels.result }}). 토큰 만료면 새로 만들어 SSM github-dispatch-token에 넣고 다시 배포. docker compose logs api | grep 'site rebuild'"
+
       # 문의 알림이 실패하면 사장님이 문의를 놓칠 수 있다
       - alert: InquiryNotificationFailed
         expr: increase(dowha_notifications_failed_total[30m]) > 0

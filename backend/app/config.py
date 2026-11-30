@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     # 블로그 글 가져오기 (ADR 0027)
     blog_rss_url: str = "https://rss.blog.naver.com/dowha_plantshop.xml"
 
+    # 사이트 자동 재빌드 (ADR 0030, app/site_rebuild.py). 토큰이 비어 있으면 요청을 기록만 한다 (로컬, 테스트)
+    # app_commit: 지금 서버에서 돌고 있는 커밋 (deploy.sh가 넣는다). 비어 있으면 main을 빌드한다
+    github_dispatch_token: str = ""
+    github_repository: str = "YunB98/dowha-plant"
+    app_commit: str = ""
+
     # 관리자 로그인 토큰 서명 키. 운영에서는 SSM session-secret (deploy.sh → .env → compose).
     # 바꾸면 발급된 토큰이 모두 무효가 된다 (전체 로그아웃).
     session_secret: str = ""

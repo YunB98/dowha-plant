@@ -67,3 +67,9 @@ variable "github_deploy_environment" {
   type        = string
   default     = "production"
 }
+
+variable "github_site_environment" {
+  description = "사이트 재빌드 역할을 쓸 수 있는 GitHub 환경 (승인 없음, main 브랜치만. ADR 0030)"
+  type        = string
+  default     = "site"
+}

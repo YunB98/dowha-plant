@@ -1,0 +1,87 @@
+/* 관리 화면 콘텐츠 네 종류의 필드 정의 (서버 입력 형식: backend/app/admin_content.py의 *In 모델) */
+import type { ContentConfig, Option } from "@/components/admin/content";
+import { AUDIENCES, ORGANIZATION_LABEL } from "@/lib/demo";
+
+const ORG_OPTIONS = Object.entries(ORGANIZATION_LABEL) as Option[];
+const AUDIENCE_OPTIONS = AUDIENCES.map(([k, v]) => [k, v] as Option);
+const published = (s: string): [string, "" | "reserved" | "sold"] => (s === "published" ? ["공개", ""] : ["비공개", "sold"]);
+
+export const WORKSHOPS: ContentConfig = {
+  target: "workshops",
+  noun: "클래스",
+  intro: "'모집 중'과 '지금은 모집 안 함'은 사이트에 보이고, '숨김'은 보이지 않아요. 순서는 숫자가 작을수록 앞에 나와요.",
+  statusLabel: (s) => (s === "open" ? ["모집 중", ""] : s === "closed" ? ["모집 안 함", "reserved"] : ["숨김", "sold"]),
+  defaults: { min_people: 1, max_people: 4, duration_min: 60, duration_max: 90, supports_outreach: true, status: "hidden", sort_order: 0 },
+  fields: [
+    { name: "name", label: "클래스 이름", type: "text", required: true, placeholder: "예: 테라리움 만들기" },
+    { name: "description", label: "소개", type: "textarea" },
+    { name: "price_per_person", label: "1인 가격 (원)", type: "number", required: true, half: true },
+    { name: "status", label: "모집 상태", type: "select", required: true, half: true,
+      options: [["open", "모집 중"], ["closed", "지금은 모집 안 함"], ["hidden", "숨김 (사이트에 안 보임)"]] },
+    { name: "min_people", label: "최소 인원", type: "number", half: true },
+    { name: "max_people", label: "최대 인원", type: "number", half: true },
+    { name: "duration_min", label: "최소 시간 (분)", type: "number", half: true },
+    { name: "duration_max", label: "최대 시간 (분)", type: "number", half: true },
+    { name: "sort_order", label: "보여 줄 순서", type: "number", half: true, hint: "작을수록 앞" },
+    { name: "is_seasonal", label: "시즌 클래스", type: "checkbox", half: true },
+    { name: "supports_outreach", label: "출강 가능", type: "checkbox", half: true },
+  ],
+};
+
+export const CASES: ContentConfig = {
+  target: "cases",
+  noun: "진행 사례",
+  intro: "기관 이름은 기관이 공개해도 된다고 한 만큼만 적어 주세요. 예: '전주 지역 초등학교'",
+  statusLabel: published,
+  defaults: { is_published: false },
+  fields: [
+    { name: "title", label: "사례 제목", type: "text", required: true, placeholder: "예: 초등학교 3학년 다육 화분 만들기" },
+    { name: "organization_display_name", label: "기관 이름 (사이트에 보이는 이름)", type: "text", required: true, half: true },
+    { name: "organization_type", label: "기관 유형", type: "select", required: true, half: true, options: ORG_OPTIONS },
+    { name: "held_on", label: "진행한 날", type: "date", required: true, half: true },
+    { name: "participant_count", label: "참여 인원", type: "number", nullable: true, half: true },
+    { name: "audience", label: "대상", type: "select", nullable: true, half: true, options: AUDIENCE_OPTIONS },
+    { name: "workshop_id", label: "진행한 클래스", type: "select", nullable: true, numeric: true, half: true, optionsFrom: "/workshops" },
+    { name: "summary", label: "내용", type: "textarea" },
+    { name: "is_published", label: "사이트에 공개", type: "checkbox" },
+  ],
+};
+
+export const SHOWCASE: ContentConfig = {
+  target: "showcase",
+  noun: "대표 작품",
+  statusLabel: published,
+  defaults: { sort_order: 0, is_published: false },
+  fields: [
+    { name: "title", label: "작품 이름", type: "text", required: true },
+    { name: "description", label: "소개", type: "textarea" },
+    { name: "store_url", label: "스마트스토어 상품 주소", type: "url", nullable: true, hint: "smartstore.naver.com 주소만" },
+    { name: "sort_order", label: "보여 줄 순서", type: "number", half: true, hint: "작을수록 앞" },
+    { name: "is_published", label: "사이트에 공개", type: "checkbox", half: true },
+  ],
+};
+
+export const GUIDES: ContentConfig = {
+  target: "guides",
+  noun: "관리 가이드",
+  intro: "QR 카드가 가이드 주소로 연결돼요. 한 번 공개한 가이드는 주소를 바꿀 수 없어요 (인쇄한 카드가 깨지지 않게).",
+  statusLabel: published,
+  defaults: { difficulty: "normal", status: "draft" },
+  fields: [
+    { name: "name", label: "식물 이름", type: "text", required: true, half: true, placeholder: "예: 몬스테라" },
+    { name: "scientific_name", label: "학명", type: "text", nullable: true, half: true, placeholder: "예: Monstera deliciosa" },
+    { name: "slug", label: "주소 (영문)", type: "text", required: true, half: true, placeholder: "monstera-deliciosa",
+      hint: "dowha-plant.shop/guides/주소/ — 영문 소문자·숫자·하이픈",
+      locked: (item) => (item.published_at ? "공개한 적이 있는 가이드라 주소를 바꿀 수 없어요." : null) },
+    { name: "difficulty", label: "난이도", type: "select", required: true, half: true,
+      options: [["easy", "쉬움"], ["normal", "보통"], ["hard", "어려움"]] },
+    { name: "summary", label: "한 줄 소개", type: "textarea" },
+    { name: "light", label: "햇빛", type: "textarea" },
+    { name: "watering", label: "물주기", type: "textarea" },
+    { name: "temperature", label: "온도", type: "textarea" },
+    { name: "humidity", label: "습도", type: "textarea" },
+    { name: "seasonal_care", label: "계절별 관리", type: "textarea" },
+    { name: "troubleshooting", label: "문제 해결", type: "textarea" },
+    { name: "status", label: "공개 상태", type: "select", required: true, options: [["draft", "비공개 (작성 중)"], ["published", "공개"]] },
+  ],
+};

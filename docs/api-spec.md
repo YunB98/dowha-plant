@@ -290,7 +290,7 @@ CloudFront `/q/*` → EC2. JSON이 아니라 **302 리디렉션**을 반환한�
 - 범위 검사(최소 인원 ≤ 최대 인원, 최소 시간 ≤ 최대 시간)는 수정 후 값으로 다시 한다
 - 작품 `store_url`은 스마트스토어 주소만 (설정의 링크 검사와 같다)
 - 삭제하면 사진 파일도 S3에서 지운다. 연결된 사례·문의·QR은 연결만 끊긴다 (`SET NULL`)
-- 공개 중인 내용이 바뀌면 사이트 재빌드를 요청한다 (ADR 0015, `app/site_rebuild.py`. 5단계에서 GitHub 요청을 붙인다)
+- 공개 중인 내용이 바뀌면 사이트 재빌드를 요청한다 (ADR 0015, 0030, `app/site_rebuild.py`). 15초 동안 모아 GitHub site-rebuild 워크플로를 한 번 실행한다
 
 추가 규칙:
 - `PATCH /admin/workshops/{id}`의 `status`로 시즌 클래스를 열고 닫는다.
@@ -430,11 +430,12 @@ QR 코드는 삭제 API가 없다. 이미 인쇄된 카드가 있기 때문에 �
 | `dowha_qr_scans_total{result}` | QR 스캔 수 (`guide`, `fallback`, `unknown`) |
 | `dowha_notifications_failed_total{channel}` | 알림 실패 수 (알림 대상) |
 | `dowha_blog_import_age_seconds` | 블로그 RSS를 마지막으로 가져온 뒤 지난 초 (6시간 넘으면 경보 `BlogImportStale`) |
-| `dowha_blog_posts_imported_total`, `dowha_blog_thumbnail_failed_total` | 가져온 글 수, 대표 사진 사본 실패 수 |
+| `dowha_blog_posts{kind, thumbnail}` | 가져온 글 수 (DB에서 셈). `thumbnail="missing"`이 늘면 대표 사진 사본 만들기가 실패하고 있다. 가져오기는 별도 프로세스(CLI)라 카운터로는 수집되지 않는다 |
 | `dowha_inquiries_pii_overdue` | 보관 기간 + 2일이 지났는데 개인정보가 남은 문의 수. 0이어야 한다 (경보 `PiiPurgeOverdue`) |
 | `dowha_admin_logins_total{result}` | 관리자 로그인 시도 (경보 `AdminLoginFailures`) |
 | `dowha_uploads_rejected_total{reason}`, `dowha_storage_errors_total{operation}` | 업로드 거부, S3·CloudFront 실패 |
 | `dowha_site_rebuild_requests_total` | 공개 콘텐츠 변경으로 사이트 재빌드를 요청한 수 |
+| `dowha_site_rebuild_dispatches_total{result}` | GitHub에 재빌드를 실제로 요청한 결과 (`success`, `failure`, `disabled`). 실패·토큰 없음은 경보 `SiteRebuildDispatchFailing` |
 
 월별 추이 같은 장기 집계는 Grafana에서 PostgreSQL을 직접 조회한다.
 

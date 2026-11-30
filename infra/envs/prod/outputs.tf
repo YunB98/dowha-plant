@@ -39,3 +39,8 @@ output "github_deploy_role_arn" {
   description = "GitHub production 환경 변수 AWS_DEPLOY_ROLE_ARN에 넣는다"
   value       = aws_iam_role.github_deploy.arn
 }
+
+output "github_site_role_arn" {
+  description = "GitHub site 환경 변수 AWS_SITE_ROLE_ARN에 넣는다 (ADR 0030)"
+  value       = aws_iam_role.github_site.arn
+}

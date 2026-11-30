@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app import blog_import
 from app.blog_import import ImportAgeCollector, classify, clean_guid, parse_feed, purposes_for, run_import
-from app.metrics import BLOG_THUMBNAIL_FAILED, SITE_REBUILD_REQUESTS
+from app.metrics import SITE_REBUILD_REQUESTS
 from app.models import BlogPost, PlantGuide, Setting
 from app.purge import OverdueCollector
 from tests.fake_storage import FakeStorage
@@ -194,11 +194,9 @@ def test_import_is_idempotent_and_keeps_owner_edits(db: Session) -> None:
                          ids=["naver-403", "not-image", "s3-fails"])
 def test_thumbnail_failure_saves_post_without_photo(db: Session, image: tuple[int, bytes], fail_put: bool) -> None:
     storage = FakeStorage(fail={"put"} if fail_put else set())
-    before = BLOG_THUMBNAIL_FAILED._value.get()
     result = run_import(db, Net(rss=feed(item(1, "[전주 식물가게] 사진 실패")), image=image).client(), storage)
     assert len(result.new) == 1 and result.thumbnails_failed == 1
     assert db.scalar(select(BlogPost.thumbnail_s3_key)) is None
-    assert BLOG_THUMBNAIL_FAILED._value.get() == before + 1
 
 
 def test_feed_failure_does_not_mark_success(db: Session) -> None:
@@ -237,11 +235,21 @@ def test_cli(db: Session, capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_import_age_metric(db: Session) -> None:
     collector = ImportAgeCollector(lambda: same_session(db))
-    assert list(collector.collect()) == []  # 아직 한 번도 가져오지 않음
+    names = [m.name for m in collector.collect()]
+    assert "dowha_blog_import_age_seconds" not in names  # 아직 한 번도 가져오지 않음
     db.merge(Setting(key=blog_import.LAST_OK_KEY, value=(datetime.now(UTC) - timedelta(hours=7)).isoformat()))
     db.flush()
-    age = list(collector.collect())[0].samples[0].value
+    age = {m.name: m for m in collector.collect()}["dowha_blog_import_age_seconds"].samples[0].value
     assert 7 * 3600 - 5 < age < 7 * 3600 + 60
+
+
+def test_blog_posts_metric_counts_missing_thumbnails(db: Session) -> None:
+    """가져오기는 별도 프로세스라 카운터 대신 DB에서 센다. 사진 사본이 없는 글은 thumbnail=missing"""
+    run_import(db, Net(rss=feed(item(2, "[전주 식물가게] 사진 있음"))).client(), FakeStorage())
+    run_import(db, Net(rss=feed(item(3, "[전주 식물가게] 사진 실패")), image=(403, b"forbidden")).client(), FakeStorage())
+    posts = {m.name: m for m in ImportAgeCollector(lambda: same_session(db)).collect()}["dowha_blog_posts"]
+    values = {(s.labels["kind"], s.labels["thumbnail"]): s.value for s in posts.samples}
+    assert values == {("plant", "ok"): 1, ("plant", "missing"): 1}
 
 
 def test_collectors_do_not_touch_db_when_registered() -> None:
