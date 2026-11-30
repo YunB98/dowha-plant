@@ -100,6 +100,9 @@ export const range = (a: number, b: number, unit: string) => (a === b ? `${a}${u
 
 export type OrganizationType = "school" | "kindergarten" | "welfare" | "public" | "company" | "other";
 
+/** 문의 폼의 "대상" (서버 값 → 화면 이름) */
+export const AUDIENCES = [["children", "어린이"], ["teens", "청소년"], ["adults", "성인"], ["seniors", "어르신"], ["mixed", "여러 연령"]] as const;
+
 export const ORGANIZATION_LABEL: Record<OrganizationType, string> = {
   school: "학교",
   kindergarten: "어린이집·유치원",
