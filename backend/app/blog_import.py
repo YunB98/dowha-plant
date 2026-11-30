@@ -30,12 +30,11 @@ from xml.etree import ElementTree
 import httpx
 from prometheus_client.core import GaugeMetricFamily
 from prometheus_client.registry import Collector
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.metrics import BLOG_IMPORTED, BLOG_THUMBNAIL_FAILED
 from app.models import BlogPost, Setting
 from app.site_rebuild import request_rebuild
 from app.storage import Storage, StorageError
@@ -211,7 +210,6 @@ def copy_thumbnail(client: httpx.Client, storage: Storage, item: FeedItem) -> st
         storage.put(storage.media_bucket, key, body, ctype, IMAGE_CACHE)
         return key
     except (httpx.HTTPError, ValueError, StorageError) as e:
-        BLOG_THUMBNAIL_FAILED.inc()
         log.warning("blog thumbnail failed: %s (%s)", item.guid, e)
         return None
 
@@ -250,7 +248,6 @@ def run_import(db: Session, client: httpx.Client, storage: Storage | None, *, dr
 
     db.merge(Setting(key=LAST_OK_KEY, value=(now or datetime.now(UTC)).isoformat(), description="블로그 RSS를 마지막으로 가져온 시각"))
     db.commit()
-    BLOG_IMPORTED.inc(len(result.new))
     log.info("blog import: new=%d skipped=%d thumbnails_failed=%d", len(result.new), result.skipped, result.thumbnails_failed)
     if result.new:
         request_rebuild(f"blog import: {len(result.new)} new posts", wait=True)  # CLI는 곧 끝나므로 바로 보낸다
@@ -261,21 +258,36 @@ def run_import(db: Session, client: httpx.Client, storage: Storage | None, *, dr
 
 
 class ImportAgeCollector(Collector):
-    """마지막 성공 후 지난 초. 아직 한 번도 성공하지 않았으면 내보내지 않는다."""
+    """블로그 가져오기 상태를 DB에서 읽어 내보낸다.
+
+    가져오기는 타이머가 띄우는 별도 프로세스(CLI)라 그 안의 카운터는 Prometheus가 읽지 못한다.
+    그래서 결과가 남는 DB를 API가 수집할 때 읽는다.
+    - dowha_blog_import_age_seconds: 마지막 성공 후 지난 초. 한 번도 성공하지 않았으면 내보내지 않는다
+    - dowha_blog_posts{kind, thumbnail}: 가져온 글 수. thumbnail="missing"이 늘면 사진 사본 만들기가 실패하고 있다
+    """
 
     def __init__(self, session_factory: Callable[[], Session]) -> None:
         self.session_factory = session_factory
 
     def describe(self) -> Iterable[GaugeMetricFamily]:  # 등록할 때 DB를 조회하지 않게 (purge.OverdueCollector 참고)
         yield GaugeMetricFamily("dowha_blog_import_age_seconds", "")
+        yield GaugeMetricFamily("dowha_blog_posts", "", labels=["kind", "thumbnail"])
 
     def collect(self) -> Iterable[GaugeMetricFamily]:
         try:
             with self.session_factory() as db:
                 value = db.scalar(select(Setting.value).where(Setting.key == LAST_OK_KEY))
+                has_thumb = BlogPost.thumbnail_s3_key.is_not(None)
+                counts = db.execute(select(BlogPost.kind, has_thumb, func.count()).group_by(BlogPost.kind, has_thumb)).all()
         except SQLAlchemyError:
-            log.warning("blog import age read failed", exc_info=True)
+            log.warning("blog metrics read failed", exc_info=True)
             return
+
+        posts = GaugeMetricFamily("dowha_blog_posts", "가져온 블로그 글 수 (분류, 대표 사진 사본 여부)", labels=["kind", "thumbnail"])
+        for kind, thumb, n in counts:
+            posts.add_metric([kind, "ok" if thumb else "missing"], n)
+        yield posts
+
         if not value:
             return
         try:

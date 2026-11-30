@@ -430,7 +430,7 @@ QR 코드는 삭제 API가 없다. 이미 인쇄된 카드가 있기 때문에 �
 | `dowha_qr_scans_total{result}` | QR 스캔 수 (`guide`, `fallback`, `unknown`) |
 | `dowha_notifications_failed_total{channel}` | 알림 실패 수 (알림 대상) |
 | `dowha_blog_import_age_seconds` | 블로그 RSS를 마지막으로 가져온 뒤 지난 초 (6시간 넘으면 경보 `BlogImportStale`) |
-| `dowha_blog_posts_imported_total`, `dowha_blog_thumbnail_failed_total` | 가져온 글 수, 대표 사진 사본 실패 수 |
+| `dowha_blog_posts{kind, thumbnail}` | 가져온 글 수 (DB에서 셈). `thumbnail="missing"`이 늘면 대표 사진 사본 만들기가 실패하고 있다. 가져오기는 별도 프로세스(CLI)라 카운터로는 수집되지 않는다 |
 | `dowha_inquiries_pii_overdue` | 보관 기간 + 2일이 지났는데 개인정보가 남은 문의 수. 0이어야 한다 (경보 `PiiPurgeOverdue`) |
 | `dowha_admin_logins_total{result}` | 관리자 로그인 시도 (경보 `AdminLoginFailures`) |
 | `dowha_uploads_rejected_total{reason}`, `dowha_storage_errors_total{operation}` | 업로드 거부, S3·CloudFront 실패 |

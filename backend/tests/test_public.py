@@ -211,3 +211,9 @@ def test_public_base_url_setting(client: TestClient, content: dict[str, int], mo
     monkeypatch.setattr(get_settings(), "public_base_url", "http://localhost:3000/")
     body = client.get("/api/v1/guides").json()
     assert body[0]["thumbnail_url"] == "http://localhost:3000/images/guides/m.webp"
+
+
+def test_json_responses_declare_utf8(client: TestClient) -> None:
+    """charset이 없으면 Windows PowerShell 5.1이 한글을 깨뜨린다 (app/errors.py JSONResponse)"""
+    assert client.get("/api/v1/store").headers["content-type"] == "application/json; charset=utf-8"
+    assert client.get("/api/v1/nope").headers["content-type"] == "application/json; charset=utf-8"  # 오류 응답도

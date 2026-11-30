@@ -21,5 +21,3 @@ for _result in ("success", "failure", "disabled"):  # 0부터 보이게 (경보�
     SITE_REBUILD_DISPATCHES.labels(result=_result)
 UPLOADS_REJECTED = Counter("dowha_uploads_rejected_total", "올라온 파일을 연결하지 않고 거부한 수", ["reason"])
 STORAGE_ERRORS = Counter("dowha_storage_errors_total", "S3·CloudFront 요청 실패 수", ["operation"])
-BLOG_IMPORTED = Counter("dowha_blog_posts_imported_total", "블로그 RSS에서 새로 가져온 글 수")
-BLOG_THUMBNAIL_FAILED = Counter("dowha_blog_thumbnail_failed_total", "블로그 대표 사진 사본 만들기 실패 수 (글은 사진 없이 저장)")

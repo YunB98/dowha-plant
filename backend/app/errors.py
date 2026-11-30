@@ -10,10 +10,20 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse as _JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger("dowha")
+
+
+class JSONResponse(_JSONResponse):
+    """Content-Type에 charset=utf-8을 명시한다.
+
+    JSON은 원래 UTF-8이지만, Windows PowerShell 5.1(Invoke-RestMethod)은 charset이 없으면
+    한글을 다른 인코딩으로 읽어 깨뜨린다 (2026-11-27 가게 정보 저장 확인 때). 앱 기본 응답(main.py)과 오류 응답이 쓴다.
+    """
+
+    media_type = "application/json; charset=utf-8"
 
 CODES = {
     400: ("BAD_REQUEST", "요청 형식이 올바르지 않아요."),

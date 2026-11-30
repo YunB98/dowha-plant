@@ -6,7 +6,6 @@ API 명세는 docs/api-spec.md, 실제 문서는 /api/docs 에서 자동 생성�
 import logging
 
 from fastapi import Depends, FastAPI
-from fastapi.responses import JSONResponse
 from prometheus_client import REGISTRY, make_asgi_app
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -29,6 +28,7 @@ app = FastAPI(
     docs_url=None if settings.is_prod else "/api/docs",
     redoc_url=None,
     openapi_url=None if settings.is_prod else "/api/openapi.json",
+    default_response_class=errors.JSONResponse,
 )
 errors.register(app)
 app.include_router(public.router)
@@ -59,10 +59,10 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/v1/health/ready", tags=["system"])
-def ready(db: Session = Depends(get_db)) -> JSONResponse:
+def ready(db: Session = Depends(get_db)) -> errors.JSONResponse:
     """요청을 처리할 수 있는지 (DB 연결 포함). 배포 확인과 외부 헬스 체크(UptimeRobot)용."""
     try:
         db.execute(text("SELECT 1"))
     except SQLAlchemyError:
-        return JSONResponse({"status": "unavailable", "database": "error"}, status_code=503)
-    return JSONResponse({"status": "ok", "database": "ok"})
+        return errors.JSONResponse({"status": "unavailable", "database": "error"}, status_code=503)
+    return errors.JSONResponse({"status": "ok", "database": "ok"})
