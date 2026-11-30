@@ -1,3 +1,6 @@
+/* dohwa.css의 --serif가 var(--font-serif-kr)을 먼저 찾는다. 글꼴은 layout.tsx에서 @fontsource로 불러온다 */
+:root { --font-serif-kr: 'Noto Serif KR'; }
+
 /* 이 저장소에서 더한 스타일 (프로토타입 dohwa.css에는 없는 것) */
 
 /* 출시 전 "준비 중" 띠 (SITE_STAGE != live). 헤더 위에 얹지 않고 화면 맨 아래에 고정해 디자인을 가리지 않는다 */

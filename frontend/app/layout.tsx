@@ -1,15 +1,16 @@
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+// 프로토타입이 지정한 명조(--serif). npm 패키지로 넣어 빌드가 Google Fonts에 의존하지 않게 한다
+// (2026-11-30 next/font/google이 GitHub x64 러너에서 Google 응답 형식 때문에 빌드를 멈췄다).
+// 글자 범위(unicode-range)별로 나뉜 파일이라 쓰는 글자의 파일만 받는다
+import "@fontsource/noto-serif-kr/400.css";
+import "@fontsource/noto-serif-kr/600.css";
 import "./dohwa.css";
 import "./site.css";
 
 import type { Metadata, Viewport } from "next";
-import { Noto_Serif_KR } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { IS_PREVIEW } from "@/lib/format";
-
-// 프로토타입이 지정한 명조(--serif). 빌드할 때 받아 사이트에 같이 올린다 (preload 없이 필요할 때만)
-const serif = Noto_Serif_KR({ weight: ["400", "600"], display: "swap", preload: false, variable: "--font-serif-kr" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dowha-plant.shop"),
@@ -29,7 +30,7 @@ export const viewport: Viewport = {
 // 손님 화면 틀은 app/(site)/layout.tsx, 관리 화면 틀은 app/admin/layout.tsx
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ko" className={serif.variable}>
+    <html lang="ko">
       <body>{children}</body>
     </html>
   );
