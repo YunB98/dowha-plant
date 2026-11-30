@@ -1,13 +1,19 @@
 #!/bin/bash
 # 서버(/opt/dowha)에서 root로 실행한다. 다시 실행해도 안전하다.
-#   sudo /opt/dowha/scripts/deploy.sh <백엔드 이미지 태그(커밋 SHA)>
+#   sudo /opt/dowha/scripts/deploy.sh <백엔드 이미지 태그(커밋 SHA 12자리)> [전체 커밋 SHA]
+#   전체 커밋 SHA는 사이트 자동 재빌드가 이 서버와 같은 커밋의 화면을 빌드하는 데 쓴다 (ADR 0030)
 #
 # 1. SSM에서 비밀값을 읽어 .env와 Alertmanager 설정을 만든다
 # 2. 오리진 인증서를 받거나 갱신하고, 자동 갱신 타이머를 설치한다
 # 3. ECR에 로그인해 이미지를 받고 컨테이너를 올린다
 set -euo pipefail
 
-TAG="${1:?사용법: deploy.sh <백엔드 이미지 태그>}"
+TAG="${1:?사용법: deploy.sh <백엔드 이미지 태그> [전체 커밋 SHA]}"
+COMMIT="${2:-}"
+if [ -n "$COMMIT" ] && ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "전체 커밋 SHA 형식이 아닙니다: $COMMIT" >&2
+  exit 1
+fi
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 REGION="ap-northeast-2"
 PREFIX="/dowha-plant/prod"
@@ -55,6 +61,13 @@ for key in "${KEYS[@]}"; do
   fi
 done
 
+# 사이트 자동 재빌드 토큰 (ADR 0030). 선택 사항이라 위 목록에 넣지 않는다.
+# 없으면 API가 재빌드 요청을 기록만 하고, 경보(SiteRebuildDispatchFailing)가 알린다.
+GITHUB_DISPATCH_TOKEN="$(aws ssm get-parameter --name "${PREFIX}/github-dispatch-token" --with-decryption   --query Parameter.Value --output text 2>/dev/null || true)"
+if [ -z "$GITHUB_DISPATCH_TOKEN" ]; then
+  echo "알림: ${PREFIX}/github-dispatch-token 이 없어 사이트 자동 재빌드를 끕니다" >&2
+fi
+
 # 작은따옴표로 감싸면 Compose가 값 안의 $를 변수로 해석하지 않는다.
 cat > .env <<EOF
 ORIGIN_DOMAIN='${ORIGIN_DOMAIN}'
@@ -70,6 +83,8 @@ CLOUDFRONT_DISTRIBUTION_ID='${P[deploy/cloudfront-distribution-id]}'
 TELEGRAM_BOT_TOKEN='${P[telegram-bot-token]}'
 TELEGRAM_CHAT_ID='${P[telegram-chat-id]}'
 BACKEND_IMAGE='${BACKEND_IMAGE}'
+GITHUB_DISPATCH_TOKEN='${GITHUB_DISPATCH_TOKEN}'
+APP_COMMIT='${COMMIT}'
 EOF
 
 # Alertmanager 컨테이너는 nobody(65534)로 실행되므로 읽을 수 있게 소유자를 바꾼다.

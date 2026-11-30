@@ -253,7 +253,7 @@ def run_import(db: Session, client: httpx.Client, storage: Storage | None, *, dr
     BLOG_IMPORTED.inc(len(result.new))
     log.info("blog import: new=%d skipped=%d thumbnails_failed=%d", len(result.new), result.skipped, result.thumbnails_failed)
     if result.new:
-        request_rebuild(f"blog import: {len(result.new)} new posts")
+        request_rebuild(f"blog import: {len(result.new)} new posts", wait=True)  # CLI는 곧 끝나므로 바로 보낸다
     return result
 
 

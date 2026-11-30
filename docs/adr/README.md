@@ -34,3 +34,4 @@
 | [0027](0027-blog-feed-and-plant-catalog.md) | 블로그 글을 RSS로 가져와 식물 진열장으로 정리 | 채택 |
 | [0028](0028-frontend-from-prototype.md) | 프론트엔드는 사장님 쪽 프로토타입 디자인을 Next.js 정적 빌드로 | 채택 |
 | [0029](0029-admin-ui-static-client.md) | 사장님 관리 화면은 같은 정적 사이트의 /admin, 데이터는 브라우저에서 API로 | 채택 |
+| [0030](0030-site-rebuild-dispatch.md) | 콘텐츠가 바뀌면 서버가 GitHub 워크플로로 사이트를 다시 빌드한다 | 채택 |

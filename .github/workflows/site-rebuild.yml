@@ -1,0 +1,94 @@
+# 사이트 자동 재빌드 (ADR 0015, 0030)
+#   서버(app/site_rebuild.py)가 공개 콘텐츠가 바뀌면 실행한다. Actions 탭에서 손으로 실행해도 된다.
+#   백엔드는 바꾸지 않는다. 지금 서버와 같은 커밋의 화면을 운영 API 내용으로 다시 빌드해 올린다.
+#
+# 안전장치
+# - 승인 없는 site 환경에서 돈다. 이 환경의 AWS 역할은 사이트 버킷 업로드와 캐시 무효화만 할 수 있다
+# - 빌드할 커밋은 main에 들어간 커밋만 (포크 PR의 커밋 등은 거부)
+# - 배포가 진행 중이면 올리지 않는다. 배포가 새 화면을 최신 내용으로 올리는데, 옛 화면으로 덮어쓰지 않게
+# - 실행은 한 번에 하나. 실행 중에 또 요청이 오면 최신 요청 하나만 기다린다 (중간 요청은 GitHub이 취소)
+name: site-rebuild
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 재빌드 이유 (기록용)
+        type: string
+        default: 수동 실행
+      commit:
+        description: 빌드할 커밋 (전체 SHA). 비우면 main
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-rebuild
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://dowha-plant.shop
+
+jobs:
+  publish:
+    name: publish site
+    runs-on: ubuntu-24.04
+    environment: site
+    permissions:
+      contents: read
+      id-token: write   # AWS 로그인 (OIDC)
+      actions: read     # 진행 중인 배포 확인
+    timeout-minutes: 15
+    steps:
+      # 입력은 env로만 넘긴다 (스크립트에 직접 넣으면 명령 주입이 된다)
+      - name: 요청 확인
+        id: request
+        env:
+          COMMIT: ${{ inputs.commit }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          if [ -n "$COMMIT" ] && ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::commit은 40자리 SHA여야 합니다"
+            exit 1
+          fi
+          echo "ref=${COMMIT:-main}" >> "$GITHUB_OUTPUT"
+          printf '이유: %s\n커밋: %s\n' "$REASON" "${COMMIT:-main}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.request.outputs.ref }}
+          fetch-depth: 0
+
+      - name: main에 들어간 커밋인지 확인
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || {
+            echo "::error::main에 없는 커밋은 빌드하지 않습니다"
+            exit 1
+          }
+
+      - name: 진행 중인 배포 확인
+        id: deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          running="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --branch main \
+            --status in_progress --json databaseId --jq length)"
+          if [ "$running" != "0" ]; then
+            echo "::notice::배포가 진행 중이라 건너뜁니다. 배포가 최신 내용으로 사이트를 올립니다"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: AWS 로그인 (OIDC)
+        if: steps.deploy.outputs.skip != 'true'
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_SITE_ROLE_ARN }}
+          aws-region: ap-northeast-2
+
+      - name: 정적 사이트 게시
+        if: steps.deploy.outputs.skip != 'true'
+        uses: ./.github/actions/publish-site
+        with:
+          site-url: ${{ env.SITE_URL }}

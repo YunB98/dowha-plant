@@ -1,0 +1,70 @@
+# 정적 사이트 빌드 → S3 업로드 → CloudFront 캐시 무효화 → 확인 (ADR 0015, 0021, 0030)
+# deploy.yml(배포 뒤)과 site-rebuild.yml(콘텐츠가 바뀐 뒤)이 같이 쓴다.
+# 부르기 전에: 저장소 checkout, 사이트 버킷에 쓸 수 있는 AWS 자격 증명
+name: publish-site
+description: 운영 API 내용으로 정적 사이트를 빌드해 올린다
+
+inputs:
+  site-url:
+    description: 사이트 주소 (공개 API를 읽고, 게시 결과를 확인한다)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: "20"
+        cache: npm
+        cache-dependency-path: frontend/package-lock.json
+
+    # 운영 공개 API에서 내용을 받아 정적 사이트를 만든다.
+    # API가 응답하지 않으면 빌드가 실패한다 (빈 사이트 배포 방지).
+    # SITE_STAGE가 live가 아니면 "준비 중" 띠와 noindex가 붙는다. 출시할 때 live로 바꾼다
+    - name: 정적 사이트 빌드 (운영 API 내용)
+      shell: bash
+      working-directory: frontend
+      env:
+        CONTENT_SOURCE: api
+        API_BASE_URL: ${{ inputs.site-url }}
+      run: |
+        npm ci --no-audit --no-fund
+        npm run build
+
+    # Next.js 빌드 결과(out/)를 올린다.
+    # - _next/static은 파일 이름에 해시가 있어 1년 캐시, 나머지(HTML 등)는 5분
+    # - files/ 아래(소개서 PDF)는 서버가 관리하므로 건드리지 않는다
+    # - 이전 빌드의 페이지는 지운다(--delete). 빈 결과물로 사이트를 지우지 않게 먼저 확인한다
+    #   _next/static의 옛 파일은 남긴다 (배포 중에 옛 HTML을 받은 손님이 깨지지 않게)
+    - name: 정적 사이트 업로드
+      shell: bash
+      working-directory: frontend
+      run: |
+        for f in index.html 404.html error.html; do
+          test -s "out/$f" || { echo "빌드 결과에 $f 가 없습니다"; exit 1; }
+        done
+        bucket="$(aws ssm get-parameter --name /dowha-plant/prod/deploy/site-bucket --query Parameter.Value --output text)"
+        dist="$(aws ssm get-parameter --name /dowha-plant/prod/deploy/cloudfront-distribution-id --query Parameter.Value --output text)"
+        aws s3 sync out/_next/static "s3://${bucket}/_next/static" \
+          --cache-control "public, max-age=31536000, immutable" --only-show-errors
+        aws s3 sync out "s3://${bucket}/" --exclude "_next/static/*" --exclude "files/*" --delete \
+          --cache-control "public, max-age=300" --only-show-errors
+        id="$(aws cloudfront create-invalidation --distribution-id "$dist" --paths "/*" \
+          --query Invalidation.Id --output text)"
+        echo "캐시 무효화: $id"
+        aws cloudfront wait invalidation-completed --distribution-id "$dist" --id "$id"
+
+    - name: 사이트 확인 (CloudFront 경유)
+      shell: bash
+      env:
+        SITE_URL: ${{ inputs.site-url }}
+      run: |
+        # 없는 주소는 S3 403 → 404 페이지(404 응답)로 바뀌어야 한다 (ADR 0021)
+        code="$(curl -s -o page.html -w '%{http_code}' "$SITE_URL/__deploy-check-missing-page")"
+        echo "없는 페이지: $code"
+        [ "$code" = "404" ] && grep -q '찾으시는 페이지가 없어요' page.html
+
+        # 홈은 빌드 때 HTML로 만들어져 있어야 한다 (검색엔진이 읽는 내용)
+        code="$(curl -s -o home.html -w '%{http_code}' "$SITE_URL/")"
+        echo "홈: $code"
+        [ "$code" = "200" ] && grep -q '이번 주 들어온 식물' home.html

@@ -144,7 +144,7 @@ function PlantDialog({ post, guides, onClose, onSaved }: {
     setFields({});
     try {
       onSaved(await api<BlogPost>(`/blog-posts/${post.id}`, { method: "PATCH", body }));
-      toast("저장했어요. 다음 배포 때 사이트에 반영돼요.");
+      toast("저장했어요. 5분쯤 뒤 사이트에 반영돼요.");
       onClose();
     } catch (err) {
       if (err instanceof ApiError) { setError(err.message); setFields(err.fields); } else setError("저장하지 못했어요.");

@@ -54,7 +54,7 @@ export default function Dashboard() {
       <section className="panel admin-site-state">
         <div className="admin-section-head"><h2>사이트 반영</h2></div>
         <p className="sub">
-          식물·가게 정보를 바꾸면 다음 배포 때 손님 사이트에 반영돼요. 문의 상태와 메모는 사장님만 보는 내용이라 바로 저장돼요.
+          식물·가게 정보를 바꾸면 사이트를 자동으로 다시 만들어 5분쯤 뒤 손님 화면에 반영돼요. 문의 상태와 메모는 사장님만 보는 내용이라 바로 저장돼요.
         </p>
         <div className="button-row">
           <a className="btn outline" href="/" target="_blank" rel="noopener">고객 홈페이지 보기 ↗</a>

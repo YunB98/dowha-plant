@@ -20,6 +20,7 @@ EC2(t4g.micro) 한 대에서 Docker Compose로 실행한다. 이 폴더 내용�
 |---|---|
 | `origin-verify-secret`, `postgres-password`, `umami-db-password`, `umami-app-secret`, `grafana-admin-password`, `session-secret` | Terraform (`infra/envs/prod`) |
 | `telegram-bot-token`, `telegram-chat-id` | **직접** (외부 발급 값이라 Terraform 상태에 두지 않음) |
+| `github-dispatch-token` (선택) | **직접**. 사이트 자동 재빌드용 GitHub 토큰 (아래 "사이트 자동 재빌드") |
 
 텔레그램 값 넣기 (봇은 @BotFather에서 만들고, 채팅 ID는 봇에게 말을 건 뒤 `getUpdates`로 확인):
 ```bash
@@ -78,3 +79,25 @@ aws ssm start-session --target <인스턴스 ID> \
 1. prod 스택 apply로 배포 역할 생성 → `terraform output github_deploy_role_arn`
 2. GitHub `production` 환경 변수 `AWS_DEPLOY_ROLE_ARN`에 그 값을 넣는다
 3. 텔레그램 SSM 파라미터 두 개를 넣는다 (위 "비밀값")
+
+## 사이트 자동 재빌드 (`.github/workflows/site-rebuild.yml`, ADR 0030)
+관리 화면에서 공개 내용을 바꾸거나 블로그 새 글이 들어오면, API가 GitHub에 site-rebuild 실행을 요청한다.
+승인 없이 돌고, 5분쯤 뒤 사이트에 반영된다. 토큰이 없으면 요청을 기록만 하고 경보 `SiteRebuildDispatchFailing`이 울린다.
+
+처음 한 번만 필요한 준비:
+1. prod 스택 apply로 재빌드 역할 생성 → `terraform output github_site_role_arn`
+2. GitHub 저장소 Settings → Environments → `site` 만들기
+   - Deployment branches: **Selected branches → `main`만**. 승인자(Required reviewers)는 두지 않는다
+   - Environment variables: `AWS_SITE_ROLE_ARN` = 1의 값
+3. GitHub 토큰 만들기: Settings → Developer settings → Fine-grained tokens
+   - Repository access: **이 저장소만**, Permissions: **Actions: Read and write** 하나만 (Contents 쓰기는 주지 않는다)
+   - 만료일을 정하고 캘린더에 적어 둔다. 만료되면 경보가 울린다
+4. 토큰을 SSM에 넣고 다시 배포 (deploy.sh가 읽어 API 환경 변수로 넘긴다)
+   ```powershell
+   $t = Read-Host "GitHub 토큰" -AsSecureString
+   aws ssm put-parameter --profile dowha-admin --name /dowha-plant/prod/github-dispatch-token --type SecureString --overwrite `
+     --value ([Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($t)))
+   ```
+
+확인: Actions 탭에서 site-rebuild를 손으로 실행해도 된다 (커밋을 비우면 main).
+토큰을 바꾸면 SSM 값을 덮어쓰고 다시 배포한다. 토큰이 새면 GitHub에서 폐기하면 끝이다 (할 수 있는 일이 워크플로 실행뿐).

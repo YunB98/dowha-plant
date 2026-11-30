@@ -54,7 +54,7 @@ export default function SettingsPage() {
     try {
       setData(await api<Settings>("/settings", { method: "PATCH", body }));
       setVersion((v) => v + 1);
-      toast("저장했어요. 다음 배포 때 사이트에 반영돼요.");
+      toast("저장했어요. 5분쯤 뒤 사이트에 반영돼요.");
     } catch (err) {
       if (err instanceof ApiError) { setError(err.message); setFields(err.fields); } else setError("저장하지 못했어요.");
     } finally {

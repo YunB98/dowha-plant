@@ -290,7 +290,7 @@ CloudFront `/q/*` → EC2. JSON이 아니라 **302 리디렉션**을 반환한�
 - 범위 검사(최소 인원 ≤ 최대 인원, 최소 시간 ≤ 최대 시간)는 수정 후 값으로 다시 한다
 - 작품 `store_url`은 스마트스토어 주소만 (설정의 링크 검사와 같다)
 - 삭제하면 사진 파일도 S3에서 지운다. 연결된 사례·문의·QR은 연결만 끊긴다 (`SET NULL`)
-- 공개 중인 내용이 바뀌면 사이트 재빌드를 요청한다 (ADR 0015, `app/site_rebuild.py`. 5단계에서 GitHub 요청을 붙인다)
+- 공개 중인 내용이 바뀌면 사이트 재빌드를 요청한다 (ADR 0015, 0030, `app/site_rebuild.py`). 15초 동안 모아 GitHub site-rebuild 워크플로를 한 번 실행한다
 
 추가 규칙:
 - `PATCH /admin/workshops/{id}`의 `status`로 시즌 클래스를 열고 닫는다.
@@ -435,6 +435,7 @@ QR 코드는 삭제 API가 없다. 이미 인쇄된 카드가 있기 때문에 �
 | `dowha_admin_logins_total{result}` | 관리자 로그인 시도 (경보 `AdminLoginFailures`) |
 | `dowha_uploads_rejected_total{reason}`, `dowha_storage_errors_total{operation}` | 업로드 거부, S3·CloudFront 실패 |
 | `dowha_site_rebuild_requests_total` | 공개 콘텐츠 변경으로 사이트 재빌드를 요청한 수 |
+| `dowha_site_rebuild_dispatches_total{result}` | GitHub에 재빌드를 실제로 요청한 결과 (`success`, `failure`, `disabled`). 실패·토큰 없음은 경보 `SiteRebuildDispatchFailing` |
 
 월별 추이 같은 장기 집계는 Grafana에서 PostgreSQL을 직접 조회한다.
 
