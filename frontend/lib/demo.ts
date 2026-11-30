@@ -29,6 +29,7 @@ export type Shop = {
   naverTalkUrl: string | null;
   instagram: string;
   smartstoreUrl: string | null;
+  naverPlaceUrl: string | null; // 오시는 길의 지도 버튼 (없으면 주소로 네이버 지도 검색)
   brochureUrl: string | null;
 };
 
@@ -57,6 +58,7 @@ export const SHOP: Shop = {
   naverTalkUrl: "https://naver.me/Gpl6QyeP",
   instagram: "dowha_plantshop",
   smartstoreUrl: null,
+  naverPlaceUrl: null,
   brochureUrl: null,
 };
 
