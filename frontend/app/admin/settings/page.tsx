@@ -1,10 +1,10 @@
 "use client";
 /* 가게 정보·환경설정 (프로토타입 settings). GET/PATCH /admin/settings, 바뀐 키만 보낸다.
    비우면 그 항목이 손님 화면에서 숨는다. 외부 링크는 정해진 주소만 받는다 (서버 검사, docs/api-spec.md) */
-import { type FormEvent, useEffect, useState } from "react";
+import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 
 import { useAdmin } from "@/components/admin/shell";
-import { api, ApiError, type SettingKey, type Settings } from "@/lib/admin-api";
+import { api, ApiError, type SettingKey, type Settings, uploadToStorage } from "@/lib/admin-api";
 
 type FieldDef = [key: SettingKey, label: string, opts?: { textarea?: boolean; hint?: string; type?: string; placeholder?: string }];
 
@@ -35,6 +35,26 @@ export default function SettingsPage() {
   useEffect(() => {
     api<Settings>("/settings").then(setData).catch((e: Error) => setError(e.message));
   }, []);
+
+  const [brochure, setBrochure] = useState(""); // 진행 상태 문구
+
+  async function uploadBrochure(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.type !== "application/pdf") return setBrochure("PDF 파일만 올릴 수 있어요.");
+    if (file.size > 20 * 1024 * 1024) return setBrochure("20MB 이하만 올릴 수 있어요.");
+    setBrochure("올리는 중…");
+    try {
+      const key = await uploadToStorage(file, "brochure");
+      const { brochure_url } = await api<{ brochure_url: string }>("/settings/brochure", { method: "PUT", body: { s3_key: key } });
+      setData((d) => (d ? { ...d, "outreach.brochure_url": brochure_url } : d));
+      setBrochure("");
+      toast("소개서를 바꿨어요. 사이트의 소개서 링크가 바로 새 파일을 가리켜요.");
+    } catch (err) {
+      setBrochure(err instanceof ApiError ? err.message : "올리지 못했어요.");
+    }
+  }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -84,10 +104,20 @@ export default function SettingsPage() {
         </section>
       ))}
       <h2 style={{ marginTop: 24 }}>소개서 PDF</h2>
-      <p className="hint" style={{ marginBottom: 18 }}>
-        {data["outreach.brochure_url"] ? <><a href={data["outreach.brochure_url"]} target="_blank" rel="noopener" style={{ textDecoration: "underline" }}>지금 올라가 있는 소개서 보기</a> · </> : "아직 올린 소개서가 없어요. "}
-        파일 올리기는 사진 올리기와 함께 다음 업데이트에서 열려요.
-      </p>
+      <div className="field">
+        <p className="hint" style={{ marginBottom: 8 }}>
+          {data["outreach.brochure_url"]
+            ? <a href={data["outreach.brochure_url"]} target="_blank" rel="noopener" style={{ textDecoration: "underline" }}>지금 올라가 있는 소개서 보기</a>
+            : "아직 올린 소개서가 없어요."}
+          {" "}출강 문의 페이지에서 손님이 받아 볼 수 있어요.
+        </p>
+        <label className="btn outline small" style={{ cursor: "pointer", justifySelf: "start" }}>
+          {brochure === "올리는 중…" ? brochure : data["outreach.brochure_url"] ? "새 소개서로 바꾸기" : "소개서 올리기"}
+          <input type="file" accept="application/pdf" onChange={uploadBrochure} hidden disabled={brochure === "올리는 중…"} />
+        </label>
+        <span className="hint">PDF, 20MB 이하. 바로 사이트에 반영돼요 (따로 저장하지 않아도 돼요).</span>
+        {brochure && brochure !== "올리는 중…" ? <p className="field-error">{brochure}</p> : null}
+      </div>
       {error ? <p className="field-error" role="alert" style={{ marginBottom: 12 }}>{error}</p> : null}
       <button className="btn" type="submit" disabled={busy}>{busy ? "저장하는 중…" : "저장하기"}</button>
     </form>

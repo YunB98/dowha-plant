@@ -1,5 +1,7 @@
-import { AdminSoon } from "@/components/admin/shell";
+"use client";
+import { ContentPage } from "@/components/admin/content";
+import { CASES } from "@/components/admin/content-configs";
 
 export default function Page() {
-  return <AdminSoon what="진행 사례" />;
+  return <ContentPage config={CASES} />;
 }

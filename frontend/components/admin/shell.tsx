@@ -211,13 +211,3 @@ export function AdminDialog({ title, onClose, children }: { title: string; onClo
     </dialog>
   );
 }
-
-/** 아직 연결하지 않은 메뉴 */
-export function AdminSoon({ what }: { what: string }) {
-  return (
-    <div className="panel">
-      <p className="admin-empty">{what} 관리는 다음 업데이트에서 열려요. 서버 기능은 준비되어 있고, 사진 올리기와 함께 화면을 붙일 예정이에요.</p>
-      <Link className="btn outline" href="/admin/">대시보드로</Link>
-    </div>
-  );
-}

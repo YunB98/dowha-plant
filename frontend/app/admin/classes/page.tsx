@@ -1,5 +1,7 @@
-import { AdminSoon } from "@/components/admin/shell";
+"use client";
+import { ContentPage } from "@/components/admin/content";
+import { WORKSHOPS } from "@/components/admin/content-configs";
 
 export default function Page() {
-  return <AdminSoon what="클래스" />;
+  return <ContentPage config={WORKSHOPS} />;
 }

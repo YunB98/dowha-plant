@@ -1,5 +1,7 @@
-import { AdminSoon } from "@/components/admin/shell";
+"use client";
+import { ContentPage } from "@/components/admin/content";
+import { GUIDES } from "@/components/admin/content-configs";
 
 export default function Page() {
-  return <AdminSoon what="관리 가이드" />;
+  return <ContentPage config={GUIDES} />;
 }

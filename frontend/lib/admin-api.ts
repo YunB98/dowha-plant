@@ -149,3 +149,50 @@ export function when(iso: string | null | undefined): string {
   if (!iso) return "";
   return new Date(iso).toLocaleString("ko-KR", { ...KST, month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 }
+
+// ---------- 콘텐츠 (클래스·사례·작품·가이드) ----------
+
+export type ContentTarget = "workshops" | "cases" | "showcase" | "guides";
+
+export type ImageItem = { id: number; image_url: string; alt_text: string; sort_order: number };
+
+/** 목록 한 줄. status: 클래스 open/closed/hidden, 가이드 draft/published, 사례·작품 published/hidden */
+export type Listed = { id: number; title: string; status: string; thumbnail_url: string | null; image_count: number; updated_at: string };
+
+/** 상세: 종류마다 필드가 다르다 (화면은 components/admin/content.tsx의 필드 정의로 그린다) */
+export type ContentDetail = Record<string, unknown> & { id: number; images: ImageItem[] };
+
+export type QrCode = {
+  id: number;
+  code: string;
+  url: string;
+  label: string;
+  is_active: boolean;
+  plant_guide: { id: number; slug: string; name: string; status: string } | null;
+  scans_total: number;
+  scans_last_30_days: number;
+  created_at: string;
+};
+
+// ---------- 파일 올리기 (docs/api-spec.md "사진 업로드") ----------
+
+type Presign = { upload_url: string; fields: Record<string, string>; s3_key: string };
+
+/** 1. 서버에 업로드 주소를 받고 2. 브라우저가 S3로 바로 올린다. 연결(3단계)은 부르는 쪽이 한다. 돌려주는 값은 s3_key */
+export async function uploadToStorage(file: Blob, purpose: "image" | "brochure"): Promise<string> {
+  const p = await api<Presign>("/uploads/presign", {
+    method: "POST",
+    body: { purpose, content_type: file.type, size: file.size },
+  });
+  const form = new FormData();
+  for (const [k, v] of Object.entries(p.fields)) form.append(k, v);
+  form.append("file", file); // S3 POST 정책: 파일은 맨 마지막
+  let res: Response;
+  try {
+    res = await fetch(p.upload_url, { method: "POST", body: form });
+  } catch {
+    throw new ApiError(0, "사진 저장소에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.");
+  }
+  if (!res.ok) throw new ApiError(res.status, "파일을 올리지 못했어요. 다시 시도해 주세요.");
+  return p.s3_key;
+}

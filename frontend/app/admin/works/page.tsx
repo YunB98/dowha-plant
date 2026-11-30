@@ -1,5 +1,7 @@
-import { AdminSoon } from "@/components/admin/shell";
+"use client";
+import { ContentPage } from "@/components/admin/content";
+import { SHOWCASE } from "@/components/admin/content-configs";
 
 export default function Page() {
-  return <AdminSoon what="대표 작품" />;
+  return <ContentPage config={SHOWCASE} />;
 }
