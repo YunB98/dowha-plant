@@ -84,6 +84,7 @@ export async function getShop(): Promise<Shop> {
     naverTalkUrl: s.contact.naver_talk_url,
     instagram: s.contact.instagram ?? "",
     smartstoreUrl: s.links.smartstore_url,
+    naverPlaceUrl: s.links.naver_place_url,
     brochureUrl: s.outreach.brochure_url,
   };
 }
