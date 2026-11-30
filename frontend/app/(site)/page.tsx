@@ -63,7 +63,7 @@ export default async function Home() {
       <section className="section">
         <div className="wrap split">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/hero.webp" alt="매장 분위기 콘셉트 이미지" loading="lazy" />
+          <img src="/assets/storefront.webp" alt="도화 매장 입구. 문 앞에 작은 온실과 화분들이 놓여 있다" loading="lazy" />
           <div className="copy">
             <div className="eyebrow">VISIT DOHWA</div>
             <h2>전주 남부시장 청년몰,<br />도화입니다.</h2>

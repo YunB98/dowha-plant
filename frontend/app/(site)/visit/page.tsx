@@ -23,7 +23,7 @@ export default async function VisitPage() {
       <PageTop en="VISIT DOHWA" title="오시는 길" sub={`${shop.location} · 식물가게 도화`} />
       <div className="wrap content">
         <div className="split">
-          <Photo src="/assets/hero.webp" alt="매장 분위기 참고 콘셉트" />
+          <Photo src="/assets/storefront.webp" alt="도화 매장 입구. 문 앞에 작은 온실과 화분들이 놓여 있다" />
           <div>
             <h2>도화</h2>
             <dl className="meta">
