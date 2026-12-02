@@ -22,6 +22,7 @@ from app.db import get_db
 from app.inquiries import normalize_phone
 from app.models import AdminUser, Setting
 from app.public import STORE_KEYS, public_url
+from app.site_rebuild import request_rebuild
 
 router = APIRouter(prefix="/api/v1/admin/settings", tags=["admin-settings"])
 log = logging.getLogger("dowha.admin")
@@ -59,6 +60,10 @@ class SettingsUpdate(BaseModel):
     store_address: str | None = Field(None, alias="store.address", max_length=200)
     store_hours: str | None = Field(None, alias="store.hours", max_length=200)
     outreach_service_area: str | None = Field(None, alias="outreach.service_area", max_length=200)
+    notice_order: str | None = Field(None, alias="notice.order", max_length=2000)
+    notice_shipping: str | None = Field(None, alias="notice.shipping", max_length=2000)
+    popup_title: str | None = Field(None, alias="popup.title", max_length=60)
+    popup_subtitle: str | None = Field(None, alias="popup.subtitle", max_length=120)
 
     @field_validator("contact_phone")
     @classmethod
@@ -117,4 +122,6 @@ def update_settings(
             db.merge(Setting(key=key, value=value))
     db.commit()
     log.info("settings updated: admin=%s keys=%s", admin.username, ",".join(sorted(changes)))
+    if changes:
+        request_rebuild("settings updated")  # 모두 손님 화면에 보이는 값이다 (빌드 때 HTML에 넣는다)
     return _current(db)

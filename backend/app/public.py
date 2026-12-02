@@ -150,6 +150,12 @@ STORE_KEYS: dict[str, tuple[str, str]] = {
     "store.address": ("store", "address"),
     "store.hours": ("store", "hours"),
     "outreach.service_area": ("outreach", "service_area"),
+    # 모든 식물 상세 아래에 붙는 안내 (ADR 0031). 한 줄에 하나
+    "notice.order": ("notice", "order"),
+    "notice.shipping": ("notice", "shipping"),
+    # 인기 상품 팝업 문구. 비어 있으면 화면이 기본 문구를 쓴다. 상품은 식물의 is_featured
+    "popup.title": ("popup", "title"),
+    "popup.subtitle": ("popup", "subtitle"),
 }
 
 

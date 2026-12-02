@@ -105,37 +105,12 @@ export type InquiryDetail = Omit<InquiryListItem, "pii_purged"> & {
   pii_purged_at: string | null;
 };
 
-export type BlogKind = "plant" | "class" | "outreach" | "gift" | "other";
-export type SaleStatus = "available" | "reserved" | "sold";
-
-export const BLOG_KIND: [BlogKind, string][] = [
-  ["plant", "식물"], ["class", "클래스"], ["outreach", "출강"], ["gift", "답례품"], ["other", "기타"],
-];
-export const SALE_STATUS: [SaleStatus, string][] = [["available", "판매 중"], ["reserved", "예약 중"], ["sold", "판매 완료"]];
-
-export type BlogPost = {
-  id: number;
-  title: string;
-  display_name: string | null;
-  name: string;
-  excerpt: string;
-  kind: BlogKind;
-  purposes: string[];
-  sale_status: SaleStatus | null;
-  price: number | null;
-  size: string;
-  plant_guide_id: number | null;
-  is_hidden: boolean;
-  thumbnail_url: string | null;
-  blog_url: string;
-  published_at: string;
-};
-
 export type GuideListItem = { id: number; title: string; status: string };
 
 export const SETTING_KEYS = [
   "contact.phone", "contact.kakao_url", "contact.naver_talk_url", "contact.instagram",
   "links.smartstore_url", "links.naver_place_url", "store.address", "store.hours", "outreach.service_area",
+  "notice.order", "notice.shipping", "popup.title", "popup.subtitle",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export type Settings = Record<SettingKey, string | null> & { "outreach.brochure_url": string | null };
@@ -152,7 +127,7 @@ export function when(iso: string | null | undefined): string {
 
 // ---------- 콘텐츠 (클래스·사례·작품·가이드) ----------
 
-export type ContentTarget = "workshops" | "cases" | "showcase" | "guides";
+export type ContentTarget = "workshops" | "cases" | "showcase" | "guides" | "plants";
 
 export type ImageItem = { id: number; image_url: string; alt_text: string; sort_order: number };
 

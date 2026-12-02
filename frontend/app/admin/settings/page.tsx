@@ -6,7 +6,7 @@ import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 import { useAdmin } from "@/components/admin/shell";
 import { api, ApiError, type SettingKey, type Settings, uploadToStorage } from "@/lib/admin-api";
 
-type FieldDef = [key: SettingKey, label: string, opts?: { textarea?: boolean; hint?: string; type?: string; placeholder?: string }];
+type FieldDef = [key: SettingKey, label: string, opts?: { textarea?: boolean; rows?: number; max?: number; hint?: string; type?: string; placeholder?: string }];
 
 const GROUPS: [string, FieldDef[]][] = [
   ["가게 정보", [
@@ -21,6 +21,17 @@ const GROUPS: [string, FieldDef[]][] = [
     ["contact.instagram", "인스타그램 계정", { placeholder: "dowha_plantshop" }],
     ["links.smartstore_url", "스마트스토어", { type: "url", hint: "smartstore.naver.com 주소" }],
     ["links.naver_place_url", "네이버 플레이스", { type: "url", hint: "naver.me 또는 place.naver.com 주소" }],
+  ]],
+  ["식물 상세 공통 안내", [
+    ["notice.order", "주문 전 유의사항", { textarea: true, rows: 6, max: 2000,
+      hint: "모든 식물 상세 페이지 아래에 보여요. 한 줄에 하나씩 써 주세요." }],
+    ["notice.shipping", "배송 안내", { textarea: true, rows: 8, max: 2000,
+      hint: "한 줄에 하나씩. 예: 배송비는 4,000원입니다. / 전주 전 지역 무료 차량 배송" }],
+  ]],
+  ["인기 상품 팝업", [
+    ["popup.title", "팝업 제목", { max: 60, placeholder: "지금 이 순간 가장 사랑받는 식물" }],
+    ["popup.subtitle", "팝업 설명", { max: 120, placeholder: "처음 오신 분께 도화에서 가장 많이 찾는 식물을 소개해요.",
+      hint: "상품은 식물 관리에서 '인기 상품 팝업에 넣기'로 골라요 (최대 3개). 고른 식물이 없으면 팝업이 뜨지 않아요." }],
   ]],
 ];
 
@@ -93,9 +104,9 @@ export default function SettingsPage() {
             <div className="field" key={key}>
               <label htmlFor={key}>{text}</label>
               {o.textarea ? (
-                <textarea id={key} name={key} defaultValue={data[key] ?? ""} maxLength={200} rows={4} />
+                <textarea id={key} name={key} defaultValue={data[key] ?? ""} maxLength={o.max ?? 200} rows={o.rows ?? 4} placeholder={o.placeholder} />
               ) : (
-                <input id={key} name={key} type={o.type ?? "text"} defaultValue={data[key] ?? ""} placeholder={o.placeholder} maxLength={300} />
+                <input id={key} name={key} type={o.type ?? "text"} defaultValue={data[key] ?? ""} placeholder={o.placeholder} maxLength={o.max ?? 300} />
               )}
               {o.hint ? <span className="hint">{o.hint}</span> : null}
               {fields[key] ? <p className="field-error">{fields[key]}</p> : null}

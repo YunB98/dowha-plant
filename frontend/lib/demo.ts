@@ -15,9 +15,20 @@ export type Plant = {
   price: number | null; // null: "상담 후 안내"
   size: string; // 자유 입력 ("약 55cm"), 빈 문자열이면 숨김
   purposes: string[];
+  featured: boolean; // 인기 상품 팝업 (관리 화면에서 고른다)
+};
+
+/** 식물 상세 (ADR 0031). 본문·관리법·안내 사항은 줄바꿈 그대로 보여 준다 */
+export type PlantDetail = Plant & {
+  description: string;
+  watering: string;
+  light: string;
+  temperature: string;
+  careTips: string;
+  notes: string; // 한 줄에 하나 ("사진과 동일한 식물 배송입니다.")
+  storeUrl: string | null; // 스마트스토어 상품
   guideSlug: string | null;
-  publishedAt: string; // ISO 날짜(시각). 최신순 정렬에 쓴다
-  blogUrl: string | null;
+  images: { url: string; alt: string }[];
 };
 
 export type Shop = {
@@ -30,6 +41,10 @@ export type Shop = {
   instagram: string;
   smartstoreUrl: string | null;
   naverPlaceUrl: string | null; // 오시는 길의 지도 버튼 (없으면 주소로 네이버 지도 검색)
+  noticeOrder: string; // 식물 상세 아래 "주문 전 유의사항" (한 줄에 하나, ADR 0031)
+  noticeShipping: string; // 식물 상세 아래 "배송 안내"
+  popupTitle: string; // 인기 상품 팝업 제목 (비면 기본 문구)
+  popupSubtitle: string;
   brochureUrl: string | null;
 };
 
@@ -59,16 +74,20 @@ export const SHOP: Shop = {
   instagram: "dowha_plantshop",
   smartstoreUrl: null,
   naverPlaceUrl: null,
+  noticeOrder: "식물은 생장 과정과 환경에 따라 잎의 모양, 크기, 수형이 사진과 조금씩 다를 수 있습니다.\n살아있는 식물 특성상 단순 변심에 의한 교환이나 환불은 어렵습니다.",
+  noticeShipping: "전주 전 지역은 거리에 상관없이 무료로 배송해 드립니다.\n그 외 지역은 별도로 문의 부탁드립니다.",
+  popupTitle: "",
+  popupSubtitle: "",
   brochureUrl: null,
 };
 
 export const PLANTS: Plant[] = [
-  { id: "schefflera", name: "무늬 홍콩야자", image: "/assets/schefflera.webp", summary: "자연스럽게 뻗은 가지와 잎의 무늬가 공간에 편안한 분위기를 더해요.", saleStatus: "available", price: 65000, size: "약 55cm", purposes: ["집들이 선물", "거실·매장 인테리어"], guideSlug: "schefflera", publishedAt: "2026-11-26", blogUrl: null },
-  { id: "monstera", name: "몬스테라", image: "/assets/monstera.webp", summary: "넓은 초록 잎이 매력적인 실내 식물. 밝은 간접광에서 건강하게 자라요.", saleStatus: "available", price: 45000, size: "약 40cm", purposes: ["거실·매장 인테리어", "키우기 쉬운 식물"], guideSlug: "monstera", publishedAt: "2026-11-25", blogUrl: null },
-  { id: "schefflera-large", name: "홍콩야자 · 도자기 화분", image: "/assets/schefflera-2.webp", summary: "부드러운 질감의 화분과 풍성한 초록이 어우러진 구성입니다.", saleStatus: "reserved", price: null, size: "", purposes: ["개업·승진 선물", "집들이 선물"], guideSlug: "schefflera", publishedAt: "2026-11-24", blogUrl: null },
-  { id: "season-flower", name: "계절 꽃", image: "/assets/flowers.webp", summary: "계절에 어울리는 꽃을 소개합니다. 실제 구성은 상담을 통해 안내해요.", saleStatus: "sold", price: null, size: "", purposes: ["꽃이 피는 식물", "집들이 선물"], guideSlug: null, publishedAt: "2026-11-22", blogUrl: null },
-  { id: "green-gift", name: "식물 선물 구성", image: "/assets/gift.webp", summary: "소중한 마음을 전하기 위한 선물 구성입니다.", saleStatus: "available", price: null, size: "", purposes: ["단체 답례품", "개업·승진 선물"], guideSlug: null, publishedAt: "2026-11-21", blogUrl: null },
-  { id: "green-selection", name: "실내 식물 셀렉션", image: "/assets/plants.webp", summary: "공간의 밝기와 크기에 맞춰 식물을 함께 골라요.", saleStatus: "available", price: null, size: "", purposes: ["키우기 쉬운 식물", "거실·매장 인테리어"], guideSlug: null, publishedAt: "2026-11-20", blogUrl: null },
+  { id: "schefflera", name: "무늬 홍콩야자", image: "/assets/schefflera.webp", summary: "자연스럽게 뻗은 가지와 잎의 무늬가 공간에 편안한 분위기를 더해요.", saleStatus: "available", price: 65000, size: "약 55cm", purposes: ["집들이 선물", "거실·매장 인테리어"], featured: true },
+  { id: "monstera", name: "몬스테라", image: "/assets/monstera.webp", summary: "넓은 초록 잎이 매력적인 실내 식물. 밝은 간접광에서 건강하게 자라요.", saleStatus: "available", price: 45000, size: "약 40cm", purposes: ["거실·매장 인테리어", "키우기 쉬운 식물"], featured: true },
+  { id: "schefflera-large", name: "홍콩야자 · 도자기 화분", image: "/assets/schefflera-2.webp", summary: "부드러운 질감의 화분과 풍성한 초록이 어우러진 구성입니다.", saleStatus: "reserved", price: null, size: "", purposes: ["개업·승진 선물", "집들이 선물"], featured: false },
+  { id: "season-flower", name: "계절 꽃", image: "/assets/flowers.webp", summary: "계절에 어울리는 꽃을 소개합니다. 실제 구성은 상담을 통해 안내해요.", saleStatus: "sold", price: null, size: "", purposes: ["꽃이 피는 식물", "집들이 선물"], featured: false },
+  { id: "green-gift", name: "식물 선물 구성", image: "/assets/gift.webp", summary: "소중한 마음을 전하기 위한 선물 구성입니다.", saleStatus: "available", price: null, size: "", purposes: ["단체 답례품", "개업·승진 선물"], featured: true },
+  { id: "green-selection", name: "실내 식물 셀렉션", image: "/assets/plants.webp", summary: "공간의 밝기와 크기에 맞춰 식물을 함께 골라요.", saleStatus: "available", price: null, size: "", purposes: ["키우기 쉬운 식물", "거실·매장 인테리어"], featured: false },
 ];
 
 // ---------- 클래스 (API /api/v1/workshops) ----------
@@ -153,9 +172,25 @@ export const GUIDES: Guide[] = [
 ];
 
 /** 홈 "이번 주 들어온 식물": 최신순, 판매 중 먼저, 4개 (프로토타입 home()과 같은 규칙) */
+/** 홈 "이번 주 들어온 식물": 관리 화면의 순서(API 순서) 그대로, 판매 중인 것을 앞으로 */
 export function weeklyPlants(plants: Plant[] = PLANTS, count = 4): Plant[] {
   return [...plants]
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
     .sort((a, b) => Number(a.saleStatus !== "available") - Number(b.saleStatus !== "available"))
     .slice(0, count);
+}
+
+/** 예시 모드의 식물 상세 (API 모드는 lib/content.ts getPlant) */
+export function demoPlantDetail(p: Plant): PlantDetail {
+  return {
+    ...p,
+    description: p.summary,
+    watering: "겉흙이 마르면 듬뿍 주세요.",
+    light: "직사광선을 피한 은은한 햇빛이 좋습니다.",
+    temperature: "따뜻한 실내 환경이 적당합니다.",
+    careTips: "통풍에 신경 써 주세요.",
+    notes: "사진과 동일한 식물 배송입니다.\n화분 받침 미포함입니다.",
+    storeUrl: null,
+    guideSlug: p.id === "schefflera" || p.id === "monstera" ? p.id : null,
+    images: p.image ? [{ url: p.image, alt: p.name }] : [],
+  };
 }

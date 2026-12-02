@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { WorkshopCard } from "@/components/cards";
 import { Empty, PageTop } from "@/components/ui";
-import { getWorkshops } from "@/lib/content";
+import { getShop, getWorkshops } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "클래스·출강",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ClassesPage() {
-  const workshops = await getWorkshops();
+  const [workshops, shop] = await Promise.all([getWorkshops(), getShop()]);
   return (
     <>
       <PageTop en="CLASS & WORKSHOP" title="클래스·출강" sub="원데이 클래스부터 기관·기업 원예 프로그램까지." />
@@ -20,6 +20,7 @@ export default async function ClassesPage() {
         <div className="button-row" style={{ marginBottom: 30 }}>
           <Link className="btn" href="/outreach/">출강·단체 견적 문의</Link>
           <Link className="btn outline" href="/cases/">진행 사례 보기</Link>
+          {shop.brochureUrl ? <a className="btn outline" href={shop.brochureUrl} target="_blank" rel="noopener">출강 소개서 PDF</a> : null}
         </div>
         <div className="grid">
           {workshops.length ? workshops.map((w) => <WorkshopCard key={w.id} w={w} />) : <Empty>준비 중인 클래스입니다.</Empty>}

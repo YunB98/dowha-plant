@@ -157,7 +157,7 @@ class PlantGuide(TimestampMixin, Base):
 
 
 class Image(TimestampMixin, Base):
-    """사진 (공용). 4개 FK 중 정확히 하나만 값이 있다. 파일은 S3, DB에는 키만"""
+    """사진 (공용). 5개 FK 중 정확히 하나만 값이 있다. 파일은 S3, DB에는 키만"""
 
     __tablename__ = "images"
 
@@ -172,13 +172,14 @@ class Image(TimestampMixin, Base):
     plant_guide_id: Mapped[int | None] = mapped_column(
         ForeignKey("plant_guides.id", ondelete="CASCADE")
     )
+    plant_id: Mapped[int | None] = mapped_column(ForeignKey("plants.id", ondelete="CASCADE"))
     s3_key: Mapped[str] = mapped_column(String(300))
     alt_text: Mapped[str] = mapped_column(String(200), server_default="")
     sort_order: Mapped[int] = mapped_column(Integer, server_default="0")
 
     __table_args__ = (
         CheckConstraint(
-            "num_nonnulls(workshop_id, case_id, showcase_item_id, plant_guide_id) = 1",
+            "num_nonnulls(workshop_id, case_id, showcase_item_id, plant_guide_id, plant_id) = 1",
             name="exactly_one_owner",
         ),
         # 대표 사진(sort_order 최소) 조회
@@ -186,6 +187,7 @@ class Image(TimestampMixin, Base):
         Index("ix_images_case_sort", "case_id", "sort_order"),
         Index("ix_images_showcase_item_sort", "showcase_item_id", "sort_order"),
         Index("ix_images_plant_guide_sort", "plant_guide_id", "sort_order"),
+        Index("ix_images_plant_sort", "plant_id", "sort_order"),
     )
 
 
@@ -305,37 +307,37 @@ class AdminUser(TimestampMixin, Base):
     __table_args__ = (one_of("role", ROLES),)
 
 
-class BlogPost(TimestampMixin, Base):
-    """네이버 블로그 글 (RSS로 가져온다, ADR 0027). 전체 글은 블로그에 있고 여기에는 요약만.
+class Plant(TimestampMixin, Base):
+    """식물 상품 소개 (ADR 0031). 사장님이 관리 화면에서 직접 등록·작성한다.
 
-    가져온 값(guid, title, excerpt, tags, published_at, 썸네일)은 처음 한 번만 저장한다.
-    사장님이 고치는 값(display_name, kind, purposes, 판매 정보, 숨김)은 다시 가져와도 덮어쓰지 않는다.
+    주문은 받지 않는다 (ADR 0012). 사이트에는 소개와 가격만, 구매는 스마트스토어 링크(store_url)나 상담으로.
+    주문 전 유의사항·배송 안내는 모든 식물에 같아서 설정(notice.*)에 한 번만 둔다.
     """
 
-    __tablename__ = "blog_posts"
-    KINDS = ("plant", "class", "outreach", "gift", "other")
+    __tablename__ = "plants"
     SALE_STATUSES = ("available", "reserved", "sold")
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    guid: Mapped[str] = mapped_column(String(300), unique=True)  # 원문 주소 (추적용 쿼리 제거)
-    title: Mapped[str] = mapped_column(String(300))
-    display_name: Mapped[str | None] = mapped_column(String(100))  # 사장님이 정한 짧은 이름
-    excerpt: Mapped[str] = mapped_column(Text, server_default="")
-    kind: Mapped[str] = mapped_column(String(20), server_default="other")
-    tags: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))  # 블로그 원본 태그
-    purposes: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))  # 정리된 목적 필터
-    thumbnail_s3_key: Mapped[str | None] = mapped_column(String(300))
-    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    is_hidden: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
-    sale_status: Mapped[str | None] = mapped_column(String(20))
-    price: Mapped[int | None] = mapped_column(Integer)
-    size: Mapped[str] = mapped_column(String(50), server_default="")  # 자유 입력 ("약 55cm", ADR 0028)
+    name: Mapped[str] = mapped_column(String(100))
+    summary: Mapped[str] = mapped_column(String(300), server_default="")  # 목록 카드 한두 줄
+    description: Mapped[str] = mapped_column(Text, server_default="")  # 상세 본문 (빈 줄로 문단)
+    watering: Mapped[str] = mapped_column(Text, server_default="")
+    light: Mapped[str] = mapped_column(Text, server_default="")
+    temperature: Mapped[str] = mapped_column(Text, server_default="")
+    care_tips: Mapped[str] = mapped_column(Text, server_default="")  # 통풍 등 그 밖의 관리법
+    notes: Mapped[str] = mapped_column(Text, server_default="")  # 한 줄에 하나: 사진과 동일한 식물 배송 등
+    sale_status: Mapped[str | None] = mapped_column(String(20))  # null: 배지 없음
+    price: Mapped[int | None] = mapped_column(Integer)  # null: 상담 후 안내
+    size: Mapped[str] = mapped_column(String(50), server_default="")
+    purposes: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))  # 사이트 필터
+    store_url: Mapped[str | None] = mapped_column(String(500))  # 스마트스토어 상품
     plant_guide_id: Mapped[int | None] = mapped_column(ForeignKey("plant_guides.id", ondelete="SET NULL"))
+    is_featured: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))  # 인기 상품 팝업
+    is_published: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    sort_order: Mapped[int] = mapped_column(Integer, server_default="0")
 
     __table_args__ = (
-        one_of("kind", KINDS),
         one_of("sale_status", SALE_STATUSES),
         CheckConstraint("price IS NULL OR price >= 0", name="price_non_negative"),
-        # 홈·목록: 공개된 식물 글을 최신순으로
-        Index("ix_blog_posts_kind_published_at", "kind", text("published_at DESC")),
+        Index("ix_plants_published_sort", "is_published", "sort_order"),
     )

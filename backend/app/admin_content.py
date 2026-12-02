@@ -26,7 +26,8 @@ from app.admin_settings import _check_link
 from app.admin_uploads import OWNERS, ImageOut, delete_files, image_out, images_of
 from app.auth import current_admin
 from app.db import get_db
-from app.models import Base, Case, Image, PlantGuide, ShowcaseItem, Workshop
+from app.models import Base, Case, Image, Plant, PlantGuide, ShowcaseItem, Workshop
+from app.plants import PURPOSES
 from app.site_rebuild import request_rebuild
 from app.storage import Storage, get_storage
 
@@ -111,6 +112,43 @@ class GuideIn(Input):
         return v
 
 
+class PlantIn(Input):
+    """식물 상품 소개 (ADR 0031). 본문·관리법·안내 사항은 줄바꿈 그대로 보여 준다 (HTML은 받지 않는다)"""
+
+    name: str = Field(min_length=1, max_length=100)
+    summary: str = Field("", max_length=300)
+    description: str = Text()
+    watering: str = Text()
+    light: str = Text()
+    temperature: str = Text()
+    care_tips: str = Text()
+    notes: str = Text()
+    sale_status: Literal["available", "reserved", "sold"] | None = None
+    price: int | None = Field(None, ge=0, le=10_000_000)
+    size: str = Field("", max_length=50)
+    purposes: list[str] = Field(default_factory=list)
+    store_url: str | None = Field(None, max_length=500)
+    plant_guide_id: int | None = None
+    is_featured: bool = False
+    is_published: bool = False
+    sort_order: int = Field(0, ge=0, le=10_000)
+
+    @field_validator("purposes")
+    @classmethod
+    def _purposes(cls, v: list[str] | None) -> list[str] | None:
+        if v is None:
+            return v
+        unknown = [p for p in v if p not in PURPOSES]
+        if unknown:
+            raise ValueError(f"고를 수 있는 목적: {', '.join(PURPOSES)}")
+        return [p for p in PURPOSES if p in v]  # 중복 제거, 필터 순서대로
+
+    @field_validator("store_url")
+    @classmethod
+    def _store_url(cls, v: str | None) -> str | None:
+        return _check_link("links.smartstore_url", v) if v else None
+
+
 def optional(model: type[Input]) -> type[Input]:
     """수정용: 같은 필드·검증(상속), 모두 선택. 보낸 필드만 바꾼다 (model_fields_set)."""
     fields: dict[str, Any] = {
@@ -123,7 +161,7 @@ def optional(model: type[Input]) -> type[Input]:
 # ---------- 공통 ----------
 
 # NULL로 비울 수 있는 필드 (나머지는 null을 보내면 422)
-NULLABLE = {"participant_count", "audience", "workshop_id", "store_url", "scientific_name"}
+NULLABLE = {"participant_count", "audience", "workshop_id", "store_url", "scientific_name", "sale_status", "price", "plant_guide_id"}
 
 
 def changes(body: Input) -> dict[str, Any]:
@@ -142,9 +180,12 @@ def check_ranges(item: Base) -> None:
             raise HTTPException(status_code=422, detail="최소 시간이 최대 시간보다 길어요.")
 
 
-def check_workshop(db: Session, workshop_id: int | None) -> None:
-    if workshop_id is not None and db.get(Workshop, workshop_id) is None:
+def check_refs(db: Session, data: dict[str, Any]) -> None:
+    """연결하려는 클래스·가이드가 있는지 (사례의 workshop_id, 식물의 plant_guide_id)"""
+    if data.get("workshop_id") is not None and db.get(Workshop, data["workshop_id"]) is None:
         raise HTTPException(status_code=422, detail="연결할 클래스가 없어요.")
+    if data.get("plant_guide_id") is not None and db.get(PlantGuide, data["plant_guide_id"]) is None:
+        raise HTTPException(status_code=422, detail="연결할 식물 가이드가 없어요.")
 
 
 def save(db: Session, item: Base) -> None:
@@ -211,6 +252,13 @@ class ShowcaseOut(ShowcaseIn):
     updated_at: datetime
 
 
+class PlantDetailOut(PlantIn):
+    id: int
+    images: list[ImageOut]
+    created_at: datetime
+    updated_at: datetime
+
+
 class GuideOut(GuideIn):
     id: int
     published_at: datetime | None
@@ -243,6 +291,9 @@ KINDS = {
                      [ShowcaseItem.sort_order, ShowcaseItem.id], lambda s: s.is_published),
     "guides": Kind("guides", PlantGuide, GuideIn, GuideOut, lambda g: g.name, lambda g: g.status,
                    [PlantGuide.name, PlantGuide.id], lambda g: g.status == "published"),
+    "plants": Kind("plants", Plant, PlantIn, PlantDetailOut, lambda p: p.name,
+                   lambda p: "published" if p.is_published else "hidden",
+                   [Plant.sort_order, Plant.id.desc()], lambda p: p.is_published),
 }
 
 
@@ -286,7 +337,7 @@ def register(kind: Kind) -> None:
     @router.post(base, status_code=201, tags=tag, name=f"create_{kind.target}")
     def create_item(body: kind.create, db: Session = Depends(get_db)) -> kind.out:  # type: ignore[name-defined]
         data = body.model_dump()
-        check_workshop(db, data.get("workshop_id"))
+        check_refs(db, data)
         item = kind.model()
         if isinstance(item, PlantGuide):
             apply_guide_rules(item, data)
@@ -303,8 +354,7 @@ def register(kind: Kind) -> None:
     def update_item(item_id: int, body: kind.patch, db: Session = Depends(get_db)) -> kind.out:  # type: ignore[name-defined]
         item = get_or_404(db, kind, item_id)
         data = changes(body)
-        if "workshop_id" in data:
-            check_workshop(db, data["workshop_id"])
+        check_refs(db, data)
         was_public = kind.is_public(item)
         if isinstance(item, PlantGuide):
             apply_guide_rules(item, data)

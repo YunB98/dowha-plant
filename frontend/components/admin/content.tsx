@@ -14,7 +14,7 @@ export type Option = [value: string, label: string];
 export type FieldDef = {
   name: string;
   label: string;
-  type: "text" | "textarea" | "number" | "select" | "checkbox" | "date" | "url";
+  type: "text" | "textarea" | "number" | "select" | "checkbox" | "multi" | "date" | "url";
   options?: Option[];
   /** 선택지를 서버에서 읽는다 (예: 사례에 연결할 클래스) */
   optionsFrom?: string;
@@ -24,6 +24,7 @@ export type FieldDef = {
   hint?: string;
   placeholder?: string;
   half?: boolean; // 넓은 화면에서 두 칸으로
+  rows?: number; // textarea 높이 (기본 4줄)
   /** 이 항목을 바꿀 수 없는 이유 (있으면 잠근다) */
   locked?: (item: ContentDetail) => string | null;
 };
@@ -114,6 +115,7 @@ export function ContentPage({ config }: { config: ContentConfig }) {
 /** 폼 값 → API 값. undefined는 "보내지 않음" (잠긴 칸, 비운 선택 숫자 칸) */
 function readValue(f: FieldDef, form: FormData): unknown {
   if (f.type === "checkbox") return form.get(f.name) === "on";
+  if (f.type === "multi") return form.getAll(f.name).map(String); // 선택지 순서 그대로
   const raw = form.get(f.name);
   if (raw === null) return undefined; // 잠긴(disabled) 칸
   const text = String(raw).trim();
@@ -237,6 +239,21 @@ function FieldInput({ f, value, item, options, error }: {
   const text = value === null || value === undefined ? "" : String(value);
   const cls = `field${f.half ? "" : " full"}`;
 
+  if (f.type === "multi") {
+    const chosen = Array.isArray(value) ? (value as string[]) : [];
+    return (
+      <fieldset className={`${cls} multi-field`}>
+        <legend>{f.label}</legend>
+        {options.map(([v, l]) => (
+          <label key={v} className="check-field">
+            <input type="checkbox" name={f.name} value={v} defaultChecked={chosen.includes(v)} /> {l}
+          </label>
+        ))}
+        {f.hint ? <span className="hint">{f.hint}</span> : null}
+        {error ? <p className="field-error">{error}</p> : null}
+      </fieldset>
+    );
+  }
   if (f.type === "checkbox") {
     return (
       <label className={`${cls} check-field`}>
@@ -249,7 +266,7 @@ function FieldInput({ f, value, item, options, error }: {
     <div className={cls}>
       <label htmlFor={id}>{f.label}{f.required ? " *" : ""}</label>
       {f.type === "textarea" ? (
-        <textarea id={id} name={f.name} defaultValue={text} maxLength={5000} placeholder={f.placeholder} rows={4} />
+        <textarea id={id} name={f.name} defaultValue={text} maxLength={5000} placeholder={f.placeholder} rows={f.rows ?? 4} />
       ) : f.type === "select" ? (
         <select id={id} name={f.name} defaultValue={text}>
           {f.nullable || !f.required ? <option value="">{f.nullable ? "선택 안 함" : "골라 주세요"}</option> : null}

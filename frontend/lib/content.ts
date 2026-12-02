@@ -3,12 +3,12 @@
  *
  * CONTENT_SOURCE=api  : 운영 API에서 받는다 (CI 빌드). 실패하면 빌드를 멈춘다 (빈 사이트 배포 방지)
  * 그 외(기본)          : lib/demo.ts 예시 데이터 (로컬 개발)
- * 식물은 블로그 식물 소개 글이다 (서버가 RSS로 가져온다, ADR 0027).
+ * 식물은 사장님이 관리 화면에서 직접 등록한 상품 소개다 (ADR 0031).
  *
  * API 응답(snake_case)을 화면용 타입(lib/demo.ts)으로 바꾸는 곳은 여기 한 곳이다.
  */
 import {
-  CASES, type Case, GUIDES, type Guide, type OrganizationType, PLANTS, type Plant, SHOP, type Shop,
+  CASES, type Case, demoPlantDetail, GUIDES, type Guide, type OrganizationType, PLANTS, type Plant, type PlantDetail, SHOP, type Shop,
   WORKSHOPS, type Workshop,
 } from "@/lib/demo";
 
@@ -44,6 +44,8 @@ type ApiImage = { id: number; image_url: string; alt_text: string };
 type ApiStore = {
   contact: { phone: string | null; kakao_url: string | null; naver_talk_url: string | null; instagram: string | null };
   links: { smartstore_url: string | null; naver_place_url: string | null };
+  notice: { order: string | null; shipping: string | null };
+  popup: { title: string | null; subtitle: string | null };
   store: { address: string | null; hours: string | null };
   outreach: { service_area: string | null; brochure_url: string | null };
 };
@@ -59,9 +61,12 @@ type ApiCase = {
 };
 type ApiCaseDetail = ApiCase & { summary: string; images: ApiImage[] };
 type ApiPlant = {
-  id: number; name: string; excerpt: string; thumbnail_url: string | null; purposes: string[];
-  sale_status: Plant["saleStatus"]; price: number | null; size: string; published_at: string;
-  blog_url: string; guide_slug: string | null;
+  id: number; name: string; summary: string; thumbnail_url: string | null; purposes: string[];
+  sale_status: Plant["saleStatus"]; price: number | null; size: string; is_featured: boolean; updated_at: string;
+};
+type ApiPlantDetail = ApiPlant & {
+  description: string; watering: string; light: string; temperature: string; care_tips: string; notes: string;
+  store_url: string | null; guide_slug: string | null; images: ApiImage[];
 };
 type ApiGuide = { slug: string; name: string; difficulty: Guide["difficulty"]; summary: string; thumbnail_url: string | null };
 type ApiGuideDetail = ApiGuide & {
@@ -86,6 +91,10 @@ export async function getShop(): Promise<Shop> {
     smartstoreUrl: s.links.smartstore_url,
     naverPlaceUrl: s.links.naver_place_url,
     brochureUrl: s.outreach.brochure_url,
+    noticeOrder: s.notice.order ?? "",
+    noticeShipping: s.notice.shipping ?? "",
+    popupTitle: s.popup.title ?? "",
+    popupSubtitle: s.popup.subtitle ?? "",
   };
 }
 
@@ -153,15 +162,31 @@ export async function getGuide(slug: string): Promise<Guide | undefined> {
   };
 }
 
-// ---------- 식물 (블로그 식물 소개 글, ADR 0027) ----------
+// ---------- 식물 (관리 화면에서 직접 등록, ADR 0031) ----------
 
+const toPlant = (p: ApiPlant): Plant => ({
+  id: String(p.id), name: p.name, image: p.thumbnail_url, summary: p.summary,
+  saleStatus: p.sale_status, price: p.price, size: p.size, purposes: p.purposes, featured: p.is_featured,
+});
+
+/** 공개된 식물. 순서는 관리 화면에서 정한 순서 */
 export async function getPlants(): Promise<Plant[]> {
   if (!USE_API) return PLANTS;
-  return (await get<ApiPlant[]>("/plants")).map((p) => ({
-    id: String(p.id), name: p.name, image: p.thumbnail_url, summary: p.excerpt,
-    saleStatus: p.sale_status, price: p.price, size: p.size, purposes: p.purposes,
-    guideSlug: p.guide_slug, publishedAt: p.published_at, blogUrl: p.blog_url,
-  }));
+  return (await get<ApiPlant[]>("/plants")).map(toPlant);
+}
+
+export async function getPlant(id: string): Promise<PlantDetail | undefined> {
+  if (!USE_API) {
+    const p = PLANTS.find((x) => x.id === id);
+    return p ? demoPlantDetail(p) : undefined;
+  }
+  if (!(await getPlants()).some((p) => p.id === id)) return undefined;
+  const d = await get<ApiPlantDetail>(`/plants/${id}`);
+  return {
+    ...toPlant(d), description: d.description, watering: d.watering, light: d.light, temperature: d.temperature,
+    careTips: d.care_tips, notes: d.notes, storeUrl: d.store_url, guideSlug: d.guide_slug,
+    images: d.images.map((i) => ({ url: i.image_url, alt: i.alt_text })),
+  };
 }
 
 /** 목록이 비면 상세 페이지 묶음이 0개가 되는데, 정적 내보내기는 0개를 허용하지 않는다.
