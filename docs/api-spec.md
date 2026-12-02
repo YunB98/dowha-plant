@@ -428,6 +428,8 @@ QR 코드는 삭제 API가 없다. 이미 인쇄된 카드가 있기 때문에 �
 | `dowha_inquiries_pii_overdue` | 보관 기간 + 2일이 지났는데 개인정보가 남은 문의 수. 0이어야 한다 (경보 `PiiPurgeOverdue`) |
 | `dowha_admin_logins_total{result}` | 관리자 로그인 시도 (경보 `AdminLoginFailures`) |
 | `dowha_uploads_rejected_total{reason}`, `dowha_storage_errors_total{operation}` | 업로드 거부, S3·CloudFront 실패 |
+| `dowha_http_requests_total{method, route, status}` | API 요청 수. `route`는 경로 틀(`/api/v1/plants/{plant_id}`), 없는 주소는 `unmatched`. 헬스 체크·`/metrics`는 세지 않는다 (ADR 0032) |
+| `dowha_http_request_duration_seconds{method, route}` | API 응답 시간 히스토그램 (25ms~5s). 경보 `ApiLatencyHigh`(p95 > 1초), 오류율 경보 `ApiErrorRateHigh` |
 | `dowha_site_rebuild_requests_total` | 공개 콘텐츠 변경으로 사이트 재빌드를 요청한 수 |
 | `dowha_site_rebuild_dispatches_total{result}` | GitHub에 재빌드를 실제로 요청한 결과 (`success`, `failure`, `disabled`). 실패·토큰 없음은 경보 `SiteRebuildDispatchFailing` |
 

@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app import http_metrics
 from app import admin_content, admin_inquiries, admin_qr, admin_settings, admin_summary, admin_uploads, auth, errors, inquiries, plants, public, purge, qr
 from app.config import get_settings
 from app.db import SessionLocal, get_db
@@ -31,6 +32,7 @@ app = FastAPI(
     default_response_class=errors.JSONResponse,
 )
 errors.register(app)
+http_metrics.register(app)  # 요청 수·응답 코드·응답 시간
 app.include_router(public.router)
 app.include_router(plants.router)
 app.include_router(inquiries.router)
