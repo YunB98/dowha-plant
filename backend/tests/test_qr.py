@@ -111,3 +111,31 @@ def test_scan_metric(client: TestClient, qr: None) -> None:
     text = client.get("/metrics/").text
     assert 'dowha_qr_scans_total{result="guide"}' in text
     assert 'dowha_qr_scans_total{result="unknown"}' in text
+
+
+# ---------- 외부 헬스체크 (UptimeRobot은 HEAD로 확인한다) ----------
+
+
+def test_head_checks_answer_without_counting_scans(client: TestClient, db: Session) -> None:
+    from prometheus_client import REGISTRY
+
+    for path in ("/api/v1/health", "/api/v1/health/ready"):
+        assert client.head(path).status_code == 200  # GET만 받으면 405 → 장애로 판정된다
+
+    before = REGISTRY.get_sample_value("dowha_qr_scans_total", {"result": "unknown"}) or 0.0
+    scans = db.scalar(select(func.count()).select_from(QrScan))
+    res = client.head("/q/TEST01", follow_redirects=False)
+    assert res.status_code == 302 and res.headers["location"] == "/guides/"
+    assert (REGISTRY.get_sample_value("dowha_qr_scans_total", {"result": "unknown"}) or 0.0) == before  # 스캔으로 세지 않는다
+    assert db.scalar(select(func.count()).select_from(QrScan)) == scans
+
+
+def test_head_on_real_code_redirects_without_recording(client: TestClient, db: Session) -> None:
+    guide = PlantGuide(slug="head-check", name="확인용", status="published")
+    db.add(guide)
+    db.flush()
+    db.add(QrCode(code="HEADCK", plant_guide_id=guide.id))
+    db.flush()
+    res = client.head("/q/HEADCK", follow_redirects=False)
+    assert res.status_code == 302 and res.headers["location"].startswith("/guides/head-check/")
+    assert db.scalar(select(func.count()).select_from(QrScan)) == 0

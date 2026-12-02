@@ -66,3 +66,9 @@ def ready(db: Session = Depends(get_db)) -> errors.JSONResponse:
     except SQLAlchemyError:
         return errors.JSONResponse({"status": "unavailable", "database": "error"}, status_code=503)
     return errors.JSONResponse({"status": "ok", "database": "ok"})
+
+
+# 외부 헬스체크(UptimeRobot)는 HEAD로 확인한다. GET만 받으면 405가 나서 장애로 판정된다.
+# 문서에는 GET만 둔다 (같은 함수를 두 메서드로 문서에 올리면 operation id가 겹친다)
+app.add_api_route("/api/v1/health", health, methods=["HEAD"], include_in_schema=False)
+app.add_api_route("/api/v1/health/ready", ready, methods=["HEAD"], include_in_schema=False)
