@@ -99,6 +99,13 @@ jobs:
       - name: 셸 스크립트 검사
         run: shellcheck deploy/scripts/*.sh deploy/postgres/init/*.sh
 
+      # 경보 규칙 문법과 단위 테스트 (지표 값을 넣어 정한 시각에 울리는지). 이미지는 compose.yaml과 같은 버전
+      - name: 경보 규칙 검사
+        run: |
+          image="$(grep -oE 'prom/prometheus:[^ ]+' deploy/compose.yaml)"
+          docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring/prometheus:/p:ro" "$image" check rules /p/rules/server.yml
+          docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring/prometheus:/p:ro" "$image" test rules /p/tests/rules_test.yml
+
       - uses: actions/setup-node@v5
         with:
           node-version: "20"

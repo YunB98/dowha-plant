@@ -71,6 +71,34 @@ aws ssm start-session --target <인스턴스 ID> \
 ```
 3000 Umami, 9090 Prometheus, 3001 Grafana (`docker compose --profile dashboard up -d grafana` 후).
 
+## 모니터링 (ADR 0022, 0032)
+| 무엇 | 어디서 | 알림 |
+|---|---|---|
+| 서버·API·가게 지표 | Prometheus (1분 수집, 7일 보관) | 경보 11개 → Alertmanager → 텔레그램 |
+| 대시보드 | Grafana `도화` 폴더: 서버, API, 가게 | 없음 (보는 용도, 필요할 때만 켠다) |
+| 서버가 통째로 멈춤 | UptimeRobot (서버 밖, ADR 0019) | 텔레그램 |
+
+Grafana 보기 (평소에는 꺼 둔다, 메모리 128MB):
+```bash
+# 서버에서 (SSM 세션)
+cd /opt/dowha && sudo docker compose --profile dashboard up -d grafana
+# 내 PC에서: 포트 포워딩 후 http://localhost:3001 (admin / SSM grafana-admin-password)
+aws ssm start-session --target <인스턴스 ID>   --document-name AWS-StartPortForwardingSession --parameters 'portNumber=3001,localPortNumber=3001'
+# 다 보면 서버에서
+sudo docker compose --profile dashboard stop grafana
+```
+대시보드는 코드다. 고칠 때는 `deploy/monitoring/grafana/dashboards.py`를 고치고 실행해 JSON을 다시 만든다 (화면에서는 저장되지 않는다).
+
+경보 규칙을 바꾸면 단위 테스트도 고친다: `deploy/monitoring/prometheus/tests/rules_test.yml` (CI에서 `promtool test rules`).
+
+UptimeRobot 설정 (처음 한 번, 무료 플랜):
+1. 계정을 만들고 2단계 인증을 켠다
+2. Integrations → Telegram을 연결한다
+3. 모니터 3개 (HTTP(s), 5분 간격, 텔레그램 알림)
+   - `https://dowha-plant.shop/` : 정적 사이트 (CloudFront·S3)
+   - `https://dowha-plant.shop/api/v1/health/ready` : API와 DB. Keyword 모니터로 `"ok"`가 있는지 본다
+   - `https://dowha-plant.shop/q/TEST01` : 인쇄된 QR (없는 코드도 가이드 목록으로 302)
+
 ## CI 배포 (`.github/workflows/deploy.yml`, ADR 0023)
 `backend/`, `deploy/`가 바뀐 커밋이 main에 들어오면 production 승인 후 자동으로 위 배포를 실행한다.
 처음 한 번만 필요한 준비:

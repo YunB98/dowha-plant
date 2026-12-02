@@ -1,0 +1,87 @@
+# 경보 규칙 단위 테스트: promtool test rules (CI deploy.yml test 단계에서 실행)
+# 지표 값을 시간 순서로 넣고, 정해진 시각에 경보가 울리는지(또는 울리지 않는지) 확인한다
+rule_files:
+  - ../rules/server.yml
+
+evaluation_interval: 1m
+
+tests:
+  # 5xx가 계속 섞이면 울린다 (10분 창 + for 5m)
+  - interval: 1m
+    input_series:
+      - series: 'dowha_http_requests_total{method="GET",route="/api/v1/plants",status="200"}'
+        values: "0+10x30"
+      - series: 'dowha_http_requests_total{method="GET",route="/api/v1/plants",status="500"}'
+        values: "0+2x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ApiErrorRateHigh
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:  # 12건 중 2건 = 16.67%
+              summary: "API 오류율 16.67% (최근 10분). docker compose logs api --since 15m"
+
+  # 오류가 한 건뿐이면 비율이 높아도 울리지 않는다 (방문이 적은 사이트)
+  - interval: 1m
+    input_series:
+      - series: 'dowha_http_requests_total{method="GET",route="/api/v1/store",status="200"}'
+        values: "0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+      - series: 'dowha_http_requests_total{method="GET",route="/api/v1/store",status="500"}'
+        values: "0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ApiErrorRateHigh
+        exp_alerts: []
+
+  # 대부분 2.5초 넘게 걸리면 울린다
+  - interval: 1m
+    input_series:
+      - series: 'dowha_http_request_duration_seconds_bucket{method="GET",route="/api/v1/plants",le="1"}'
+        values: "0+0x40"
+      - series: 'dowha_http_request_duration_seconds_bucket{method="GET",route="/api/v1/plants",le="2.5"}'
+        values: "0+0x40"
+      - series: 'dowha_http_request_duration_seconds_bucket{method="GET",route="/api/v1/plants",le="5"}'
+        values: "0+5x40"
+      - series: 'dowha_http_request_duration_seconds_bucket{method="GET",route="/api/v1/plants",le="+Inf"}'
+        values: "0+5x40"
+      - series: 'dowha_http_request_duration_seconds_count{method="GET",route="/api/v1/plants"}'
+        values: "0+5x40"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: ApiLatencyHigh
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:  # 모두 2.5~5초 칸 → 상위 5%는 칸 안에서 보간한 4.875초
+              summary: "API 응답이 느려요: 상위 5% 4.875s (15분). 메모리·스왑 확인 (ADR 0022)"
+
+  # 요청이 적으면 느려도 울리지 않는다
+  - interval: 1m
+    input_series:
+      - series: 'dowha_http_request_duration_seconds_bucket{method="GET",route="/api/v1/plants",le="5"}'
+        values: "0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+      - series: 'dowha_http_request_duration_seconds_bucket{method="GET",route="/api/v1/plants",le="+Inf"}'
+        values: "0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+      - series: 'dowha_http_request_duration_seconds_count{method="GET",route="/api/v1/plants"}'
+        values: "0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: ApiLatencyHigh
+        exp_alerts: []
+
+  # 기존 경보: 수집 대상이 5분 넘게 내려가 있으면
+  - interval: 1m
+    input_series:
+      - series: 'up{job="api",instance="api:8000"}'
+        values: "1 1 0 0 0 0 0 0 0"
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: TargetDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: api
+              instance: api:8000
+            exp_annotations:
+              summary: "api 수집 실패 (5분)"

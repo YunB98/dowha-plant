@@ -36,3 +36,4 @@
 | [0029](0029-admin-ui-static-client.md) | 사장님 관리 화면은 같은 정적 사이트의 /admin, 데이터는 브라우저에서 API로 | 채택 |
 | [0030](0030-site-rebuild-dispatch.md) | 콘텐츠가 바뀌면 서버가 GitHub 워크플로로 사이트를 다시 빌드한다 | 채택 |
 | [0031](0031-plants-managed-in-admin.md) | 식물은 관리 화면에서 직접 등록하고 상세 글을 쓴다 (블로그 가져오기 중단) | 채택 |
+| [0032](0032-request-metrics-and-dashboards-as-code.md) | API 요청 지표를 더하고, Grafana 대시보드와 경보 테스트를 코드로 둔다 | 채택 |
