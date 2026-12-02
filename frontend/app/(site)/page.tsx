@@ -34,7 +34,7 @@ export default async function Home() {
       <section className="section">
         <div className="wrap split">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/studio.webp" alt="도화 클래스 분위기 예시" loading="lazy" />
+          <img src="/assets/class-shelf.webp" alt="도화 매장 안. 나무 선반에 화분과 토분이 놓여 있고 창가에도 식물이 있다" loading="lazy" />
           <div className="copy">
             <div className="eyebrow">CLASS &amp; WORKSHOP</div>
             <h2>함께 만드는<br />초록의 시간</h2>
@@ -56,7 +56,7 @@ export default async function Home() {
             <Link className="btn outline" href="/guides/">관리 가이드 보기 ↗</Link>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/schefflera-2.webp" alt="식물 관리 가이드 예시" loading="lazy" />
+          <img src="/assets/guide-schefflera.webp" alt="도화 매장 벽 앞의 무늬 홍콩야자 화분" loading="lazy" style={{ objectPosition: "50% 85%" }} />
         </div>
       </section>
 
