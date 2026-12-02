@@ -15,7 +15,7 @@ import logging
 import re
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -40,11 +40,15 @@ def _with_utm(path: str, code: str) -> str:
     return path + "?" + urlencode({"utm_source": "qr", "utm_medium": "card", "utm_campaign": code})
 
 
+# HEAD: 외부 헬스체크(UptimeRobot)가 HEAD로 확인한다. 같은 곳으로 리디렉션하되 스캔으로 세지 않는다
+# (5분마다 세면 하루 288번의 가짜 스캔이 쌓인다)
 @router.get("/q/{code}", include_in_schema=True, response_class=RedirectResponse, status_code=302)
-def scan(code: str, db: Session = Depends(get_db)) -> RedirectResponse:
+def scan(code: str, request: Request, db: Session = Depends(get_db)) -> RedirectResponse:
+    count = request.method == "GET"
     code = code.strip().upper()  # 대소문자 구분 없음
     if not CODE_RE.fullmatch(code):
-        QR_SCANS.labels(result="unknown").inc()
+        if count:
+            QR_SCANS.labels(result="unknown").inc()
         return _redirect(GUIDES)
 
     try:
@@ -60,7 +64,8 @@ def scan(code: str, db: Session = Depends(get_db)) -> RedirectResponse:
         return _redirect(_with_utm(GUIDES, code))
 
     if row is None:
-        QR_SCANS.labels(result="unknown").inc()
+        if count:
+            QR_SCANS.labels(result="unknown").inc()
         return _redirect(GUIDES)
 
     qr_id, is_active, slug, guide_status = row
@@ -69,6 +74,8 @@ def scan(code: str, db: Session = Depends(get_db)) -> RedirectResponse:
     else:
         result, target = "fallback", GUIDES
 
+    if not count:
+        return _redirect(_with_utm(target, code))
     try:
         db.add(QrScan(qr_code_id=qr_id))
         db.commit()
@@ -79,3 +86,7 @@ def scan(code: str, db: Session = Depends(get_db)) -> RedirectResponse:
 
     QR_SCANS.labels(result=result).inc()
     return _redirect(_with_utm(target, code))
+
+
+router.add_api_route("/q/{code}", scan, methods=["HEAD"], include_in_schema=False,  # 헬스체크용, 문서에는 GET만
+                     response_class=RedirectResponse, status_code=302)
