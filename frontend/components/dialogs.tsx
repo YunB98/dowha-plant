@@ -4,10 +4,10 @@
 import Link from "next/link";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 
-import { PLANTS, type Shop } from "@/lib/demo";
+import type { Plant, Shop } from "@/lib/demo";
 
 type Kind = "contact" | "search" | null;
-const DialogContext = createContext<{ open: (k: Exclude<Kind, null>) => void; shop: Shop | null }>({ open: () => {}, shop: null });
+const DialogContext = createContext<{ open: (k: Exclude<Kind, null>) => void; shop: Shop | null; plants: Plant[] }>({ open: () => {}, shop: null, plants: [] });
 export const useDialogs = () => useContext(DialogContext);
 
 const ICON = {
@@ -54,9 +54,11 @@ export function ContactLinks({ onNavigate, includeStore = false }: { onNavigate?
 }
 
 function SearchBody({ close }: { close: () => void }) {
+  const { plants } = useDialogs();
   const [q, setQ] = useState("");
   const query = q.trim().toLowerCase();
-  const results = query ? PLANTS.filter((p) => p.name.toLowerCase().includes(query)) : [];
+  // 공개된 식물 (빌드 때 API에서 받아 SiteShell이 넘긴다)
+  const results = query ? plants.filter((p) => p.name.toLowerCase().includes(query)) : [];
   return (
     <>
       <div className="field">
@@ -72,7 +74,7 @@ function SearchBody({ close }: { close: () => void }) {
   );
 }
 
-export function DialogProvider({ shop, children }: { shop: Shop; children: ReactNode }) {
+export function DialogProvider({ shop, plants, children }: { shop: Shop; plants: Plant[]; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [kind, setKind] = useState<Kind>(null);
 
@@ -88,7 +90,7 @@ export function DialogProvider({ shop, children }: { shop: Shop; children: React
   }, [kind]);
 
   return (
-    <DialogContext.Provider value={{ open, shop }}>
+    <DialogContext.Provider value={{ open, shop, plants }}>
       {children}
       <dialog
         id="modal"

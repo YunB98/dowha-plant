@@ -28,7 +28,7 @@ from sqlalchemy.orm import InstrumentedAttribute, Session
 from app.auth import current_admin
 from app.db import get_db
 from app.metrics import STORAGE_ERRORS, UPLOADS_REJECTED
-from app.models import AdminUser, Base, Case, Image, PlantGuide, Setting, ShowcaseItem, Workshop
+from app.models import AdminUser, Base, Case, Image, Plant, PlantGuide, Setting, ShowcaseItem, Workshop
 from app.public import public_url
 from app.site_rebuild import request_rebuild
 from app.storage import Storage, StorageError, get_storage, new_key
@@ -71,7 +71,7 @@ KINDS: dict[str, dict[str, FileKind]] = {
 
 # ---------- 사진 주인 ----------
 
-Target = Literal["workshops", "cases", "showcase", "guides"]
+Target = Literal["workshops", "cases", "showcase", "guides", "plants"]
 
 
 @dataclass(frozen=True)
@@ -85,6 +85,7 @@ OWNERS: dict[str, Owner] = {
     "cases": Owner(Case, Image.case_id),
     "showcase": Owner(ShowcaseItem, Image.showcase_item_id),
     "guides": Owner(PlantGuide, Image.plant_guide_id),
+    "plants": Owner(Plant, Image.plant_id),
 }
 
 

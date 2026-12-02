@@ -31,7 +31,8 @@
 | [0024](0024-db-migrations-on-startup.md) | DB 마이그레이션은 Alembic, API 시작 시 적용 | 채택 |
 | [0025](0025-admin-session-cookie.md) | 관리자 로그인은 서명 토큰 쿠키, 계정은 서버 명령으로만 | 채택 |
 | [0026](0026-s3-access-without-boto3.md) | S3·CloudFront 접근은 botocore 서명 + httpx (boto3 미사용) | 채택 |
-| [0027](0027-blog-feed-and-plant-catalog.md) | 블로그 글을 RSS로 가져와 식물 진열장으로 정리 | 채택 |
+| [0027](0027-blog-feed-and-plant-catalog.md) | 블로그 글을 RSS로 가져와 식물 진열장으로 정리 | 대체됨 (0031) |
 | [0028](0028-frontend-from-prototype.md) | 프론트엔드는 사장님 쪽 프로토타입 디자인을 Next.js 정적 빌드로 | 채택 |
 | [0029](0029-admin-ui-static-client.md) | 사장님 관리 화면은 같은 정적 사이트의 /admin, 데이터는 브라우저에서 API로 | 채택 |
 | [0030](0030-site-rebuild-dispatch.md) | 콘텐츠가 바뀌면 서버가 GitHub 워크플로로 사이트를 다시 빌드한다 | 채택 |
+| [0031](0031-plants-managed-in-admin.md) | 식물은 관리 화면에서 직접 등록하고 상세 글을 쓴다 (블로그 가져오기 중단) | 채택 |

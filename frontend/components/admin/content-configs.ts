@@ -1,6 +1,6 @@
 /* 관리 화면 콘텐츠 네 종류의 필드 정의 (서버 입력 형식: backend/app/admin_content.py의 *In 모델) */
 import type { ContentConfig, Option } from "@/components/admin/content";
-import { AUDIENCES, ORGANIZATION_LABEL } from "@/lib/demo";
+import { AUDIENCES, ORGANIZATION_LABEL, PURPOSES } from "@/lib/demo";
 
 const ORG_OPTIONS = Object.entries(ORGANIZATION_LABEL) as Option[];
 const AUDIENCE_OPTIONS = AUDIENCES.map(([k, v]) => [k, v] as Option);
@@ -83,5 +83,37 @@ export const GUIDES: ContentConfig = {
     { name: "seasonal_care", label: "계절별 관리", type: "textarea" },
     { name: "troubleshooting", label: "문제 해결", type: "textarea" },
     { name: "status", label: "공개 상태", type: "select", required: true, options: [["draft", "비공개 (작성 중)"], ["published", "공개"]] },
+  ],
+};
+
+/** 식물 상품 (ADR 0031). 상세 페이지는 이 순서로 보인다: 사진·가격 → 소개 → 관리법 → 사진들 → 안내 → 공통 안내 */
+export const PLANTS: ContentConfig = {
+  target: "plants",
+  noun: "식물",
+  intro: "새로 등록하면 비공개로 시작해요. 사진을 올리고 '사이트에 공개'를 켜 주세요. 주문 전 유의사항·배송 안내는 모든 식물에 같아서 '가게 정보'에서 한 번만 써요.",
+  statusLabel: published,
+  defaults: { is_published: false, is_featured: false, sort_order: 0, purposes: [] },
+  fields: [
+    { name: "name", label: "식물 이름", type: "text", required: true, placeholder: "예: 무늬 홍콩야자" },
+    { name: "summary", label: "한 줄 소개 (목록 카드에 보여요)", type: "text", placeholder: "예: 자연스럽게 뻗은 가지와 잎의 무늬가 매력적이에요." },
+    { name: "price", label: "가격 (원)", type: "number", nullable: true, half: true, hint: "비우면 '상담 후 안내'" },
+    { name: "sale_status", label: "판매 상태", type: "select", nullable: true, half: true,
+      options: [["available", "판매 중"], ["reserved", "예약 중"], ["sold", "판매 완료"]] },
+    { name: "size", label: "크기", type: "text", half: true, placeholder: "예: 높이 약 70cm" },
+    { name: "sort_order", label: "보여 줄 순서", type: "number", half: true, hint: "작을수록 앞 (같으면 최근 등록 순)" },
+    { name: "description", label: "상세 소개", type: "textarea", rows: 8,
+      hint: "빈 줄을 넣으면 문단이 나뉘어요. 사진은 아래 '사진'에 올리면 글 아래에 차례로 보여요." },
+    { name: "watering", label: "물주기", type: "textarea", rows: 2, half: true, placeholder: "겉흙이 마르면 듬뿍 주세요." },
+    { name: "light", label: "빛", type: "textarea", rows: 2, half: true, placeholder: "직사광선을 피한 은은한 햇빛이 좋아요." },
+    { name: "temperature", label: "온도", type: "textarea", rows: 2, half: true, placeholder: "따뜻한 실내 환경이 적당해요." },
+    { name: "care_tips", label: "그 밖의 관리 (통풍 등)", type: "textarea", rows: 2, half: true, placeholder: "통풍에 신경 써 주세요." },
+    { name: "notes", label: "이 식물 안내 사항 (한 줄에 하나)", type: "textarea", rows: 4,
+      placeholder: "사진과 동일한 식물 배송입니다.\n화분 받침 미포함입니다.\n차량 배송 식물입니다." },
+    { name: "purposes", label: "이런 분께 (사이트 필터)", type: "multi", options: PURPOSES.map((p) => [p, p] as Option) },
+    { name: "store_url", label: "스마트스토어 상품 주소", type: "url", nullable: true,
+      hint: "넣으면 '스마트스토어에서 구매하기' 버튼이 생겨요 (smartstore.naver.com 주소만)" },
+    { name: "plant_guide_id", label: "연결할 관리 가이드", type: "select", nullable: true, numeric: true, optionsFrom: "/guides" },
+    { name: "is_featured", label: "인기 상품 팝업에 넣기", type: "checkbox", half: true, hint: "최대 3개까지 보여요" },
+    { name: "is_published", label: "사이트에 공개", type: "checkbox", half: true },
   ],
 };

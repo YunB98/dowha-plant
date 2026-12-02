@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [plants, workshops, cases, guides] = await Promise.all([getPlants(), getWorkshops(), getCases(), getGuides()]);
   return [
     ...PAGES.map((path) => ({ url: SITE + path })),
-    ...plants.map((p) => ({ url: `${SITE}/plants/${p.id}/`, lastModified: p.publishedAt })),
+    ...plants.map((p) => ({ url: `${SITE}/plants/${p.id}/` })),
     ...workshops.map((w) => ({ url: `${SITE}/classes/${w.id}/` })),
     ...cases.map((c) => ({ url: `${SITE}/cases/${c.id}/` })),
     ...guides.map((g) => ({ url: `${SITE}/guides/${encodeURIComponent(g.slug)}/` })),

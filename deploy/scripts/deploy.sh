@@ -135,8 +135,9 @@ install -m 644 systemd/dowha-pii-purge.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now dowha-pii-purge.timer
 
-# 블로그 새 글 가져오기 (매시간, backend/app/blog_import.py, ADR 0027)
-install -m 644 systemd/dowha-blog-import.service /etc/systemd/system/
-install -m 644 systemd/dowha-blog-import.timer /etc/systemd/system/
-systemctl daemon-reload
-systemctl enable --now dowha-blog-import.timer
+# 블로그 가져오기는 2026-12-02에 없앴다 (식물은 관리 화면에서 직접, ADR 0031). 이미 설치된 서버에서 타이머를 지운다
+if [ -f /etc/systemd/system/dowha-blog-import.timer ]; then
+  systemctl disable --now dowha-blog-import.timer || true
+  rm -f /etc/systemd/system/dowha-blog-import.timer /etc/systemd/system/dowha-blog-import.service
+  systemctl daemon-reload
+fi

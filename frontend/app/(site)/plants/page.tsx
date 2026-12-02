@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PlantsPage() {
-  const plants = [...(await getPlants())].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const plants = await getPlants(); // 관리 화면에서 정한 순서
   return (
     <>
       <PageTop en="PLANT COLLECTION" title="식물" sub="도화에서 소개한 식물들을 만나보세요." />
