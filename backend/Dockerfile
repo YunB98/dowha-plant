@@ -1,5 +1,5 @@
 # 서버가 ARM(t4g)이라 CI에서 linux/arm64로 빌드한다.
-FROM python:3.13.17-slim
+FROM python:3.15.2-slim
 
 # MALLOC_MMAP_THRESHOLD_: 큰 할당(로그인 해시 19MiB)을 항상 mmap으로 받아 해제 즉시 OS에 돌려준다.
 #   glibc 기본값은 큰 블록을 한 번 해제하면 기준을 올려서, 이후 19MiB가 스레드별 힙에 남는다.
