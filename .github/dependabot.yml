@@ -1,38 +1,52 @@
-# 의존성 보안 업데이트 (2026-12-04 보안 점검 뒤 추가)
-# - 버전 업데이트 PR은 주 1회, 한 번에 몇 개만. 보안 업데이트는 저장소 설정(Dependabot security updates)이 따로 바로 연다
+# 의존성 업데이트 (ADR 0033)
+# - 메이저 업그레이드는 PR을 열지 않는다. 깨질 수 있어 따로 계획해서 한다 (2026-12-04 첫 실행에서 12개 중 8개가 메이저였다)
+# - 생태계마다 마이너·패치를 PR 하나로 묶는다. 머지할 때마다 배포 승인이 필요하므로 PR 수를 줄인다
+# - 보안 업데이트(저장소 설정 Dependabot security updates)는 이 묶음과 별개로 바로 열린다
 # - GitHub Actions는 커밋 해시로 고정해 두었고, Dependabot이 해시와 주석의 버전을 함께 올린다
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly, day: monday, timezone: Asia/Seoul }
-    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       actions: { patterns: ["*"] }
 
   - package-ecosystem: pip
     directory: /backend
     schedule: { interval: weekly, day: monday, timezone: Asia/Seoul }
-    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # SQLAlchemy 2.0 → 2.1은 동작이 바뀌는 업그레이드라 따로 한다
+      - dependency-name: sqlalchemy
+        update-types: ["version-update:semver-minor"]
+    groups:
+      python: { patterns: ["*"] }
 
-  # 백엔드 이미지의 파이썬·데비안 보안 패치 (2026-12 점검 때 1.5년 묵은 3.13.5였다)
+  # 백엔드 이미지의 파이썬·데비안 보안 패치. 파이썬은 3.13.x 안에서만 올린다
   - package-ecosystem: docker
     directory: /backend
     schedule: { interval: weekly, day: monday, timezone: Asia/Seoul }
-    open-pull-requests-limit: 1
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: weekly, day: monday, timezone: Asia/Seoul }
-    open-pull-requests-limit: 3
     ignore:
-      # Next.js·React 메이저 업그레이드는 정적 내보내기 동작을 확인하며 따로 한다
-      - dependency-name: next
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      - dependency-name: react*
-        update-types: ["version-update:semver-major"]
+    groups:
+      # react와 react-dom처럼 함께 올라가야 하는 것이 따로 오면 버전이 어긋난다
+      frontend: { patterns: ["*"] }
 
   - package-ecosystem: terraform
     directory: /infra/envs/prod
     schedule: { interval: monthly }
-    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
