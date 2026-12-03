@@ -1,5 +1,6 @@
 /* 홈 (프로토타입 home()와 같은 마크업). 빌드할 때 HTML로 만들어진다. */
 import Link from "next/link";
+import { preload } from "react-dom";
 
 import { HeroScrollCue } from "@/components/hero-scroll-cue";
 import { Empty, PlantCard, Section } from "@/components/ui";
@@ -7,6 +8,9 @@ import { getPlants } from "@/lib/content";
 import { PURPOSES, weeklyPlants } from "@/lib/demo";
 
 export default async function Home() {
+  // 첫 화면 배경은 CSS(dohwa.css .hero)에 있어 브라우저가 CSS를 읽은 뒤에야 받기 시작한다.
+  // HTML 머리에 미리 알려 첫 화면이 그려지는 시간(LCP)을 줄인다
+  preload("/assets/hero-window.webp", { as: "image", fetchPriority: "high" });
   const list = weeklyPlants(await getPlants());
   return (
     <>

@@ -27,8 +27,6 @@ class Settings(BaseSettings):
     site_bucket: str = ""
     cloudfront_distribution_id: str = ""
 
-    # 블로그 글 가져오기 (ADR 0027)
-    blog_rss_url: str = "https://rss.blog.naver.com/dowha_plantshop.xml"
 
     # 사이트 자동 재빌드 (ADR 0030, app/site_rebuild.py). 토큰이 비어 있으면 요청을 기록만 한다 (로컬, 테스트)
     # app_commit: 지금 서버에서 돌고 있는 커밋 (deploy.sh가 넣는다). 비어 있으면 main을 빌드한다

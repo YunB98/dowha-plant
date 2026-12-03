@@ -152,7 +152,8 @@ class PlantIn(Input):
 def optional(model: type[Input]) -> type[Input]:
     """수정용: 같은 필드·검증(상속), 모두 선택. 보낸 필드만 바꾼다 (model_fields_set)."""
     fields: dict[str, Any] = {
-        name: (info.annotation | None, FieldInfo.merge_field_infos(info, default=None))
+        # default_factory(예: 식물의 purposes=list)가 있으면 지운다. default와 함께 두면 FastAPI 0.164의 문서 생성이 실패한다
+        name: (info.annotation | None, FieldInfo.merge_field_infos(info, default=None, default_factory=None))
         for name, info in model.model_fields.items()
     }
     return create_model(f"{model.__name__.removesuffix('In')}Patch", __base__=model, **fields)
@@ -189,7 +190,11 @@ def check_refs(db: Session, data: dict[str, Any]) -> None:
 
 
 def save(db: Session, item: Base) -> None:
-    check_ranges(item)
+    try:
+        check_ranges(item)
+    except HTTPException:
+        db.expire(item)  # 거절한 값을 세션에서 버린다 (남으면 다음 쿼리의 autoflush가 DB CHECK에 걸린다)
+        raise
     try:
         db.commit()
     except IntegrityError as e:
@@ -382,6 +387,3 @@ def register(kind: Kind) -> None:
 for _kind in KINDS.values():
     register(_kind)
 
-
-def counts(db: Session) -> dict[str, int]:  # 테스트·디버깅용
-    return {t: db.scalar(select(func.count()).select_from(k.model)) or 0 for t, k in KINDS.items()}

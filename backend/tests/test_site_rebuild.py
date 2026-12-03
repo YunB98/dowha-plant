@@ -101,9 +101,3 @@ def test_requests_are_debounced(calls: Calls, monkeypatch: pytest.MonkeyPatch) -
     time.sleep(0.1)
     assert len(calls) == 1
     assert calls[0]["json"]["inputs"]["reason"] == "image 0 reordered; image 1 reordered; image 2 reordered"
-
-
-def test_wait_sends_immediately(calls: Calls) -> None:
-    """블로그 가져오기(CLI)는 프로세스가 곧 끝나므로 기다리지 않고 보낸다"""
-    site_rebuild.request_rebuild("blog import: 2 new posts", wait=True)
-    assert len(calls) == 1
