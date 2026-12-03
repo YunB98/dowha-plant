@@ -23,8 +23,60 @@ data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
   name = "Managed-AllViewerExceptHostHeader"
 }
 
-data "aws_cloudfront_response_headers_policy" "security" {
-  name = "Managed-SecurityHeadersPolicy"
+# 보안 헤더 (ADR 0021, 0033). AWS 관리형 SecurityHeadersPolicy와 같은 값에 CSP를 더한다.
+# CSP는 먼저 Report-Only(경고만)로 둔다. 브라우저 콘솔에 위반이 없는 것을 확인한 뒤 강제로 바꾼다.
+# - script/style 'unsafe-inline': Next.js 정적 내보내기가 페이지마다 인라인 스크립트를 넣는다 (nonce를 쓸 서버가 없다)
+# - font-src jsdelivr: 프로토타입의 Cafe24 글꼴 (dohwa.css)
+# - connect-src media 버킷: 관리 화면이 사진·소개서를 S3로 바로 올린다 (presigned POST)
+locals {
+  csp = join("; ", [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data: https://gcore.jsdelivr.net",
+    "connect-src 'self' https://${var.media_bucket_domain_name}",
+    "frame-ancestors 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ])
+}
+
+resource "aws_cloudfront_response_headers_policy" "security" {
+  name    = "${var.name}-security-headers"
+  comment = "Managed-SecurityHeadersPolicy와 같은 값 + CSP Report-Only"
+
+  security_headers_config {
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      override                   = true
+    }
+    content_type_options {
+      override = true
+    }
+    frame_options {
+      frame_option = "SAMEORIGIN"
+      override     = true
+    }
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = true
+    }
+    xss_protection {
+      protection = true
+      mode_block = true
+      override   = true
+    }
+  }
+
+  custom_headers_config {
+    items {
+      header   = "Content-Security-Policy-Report-Only"
+      value    = local.csp
+      override = true
+    }
+  }
 }
 
 locals {
@@ -139,7 +191,7 @@ resource "aws_cloudfront_distribution" "this" {
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = data.aws_cloudfront_cache_policy.optimized.id
-    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
 
     function_association {
       event_type   = "viewer-request"
@@ -189,7 +241,7 @@ resource "aws_cloudfront_distribution" "this" {
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = data.aws_cloudfront_cache_policy.optimized.id
-    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
   }
 
   # 주의: 오류 페이지 설정은 배포 전체(API 포함)에 적용된다.
