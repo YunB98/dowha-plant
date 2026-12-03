@@ -24,7 +24,9 @@ data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
 }
 
 # 보안 헤더 (ADR 0021, 0033). AWS 관리형 SecurityHeadersPolicy와 같은 값에 CSP를 더한다.
-# CSP는 먼저 Report-Only(경고만)로 둔다. 브라우저 콘솔에 위반이 없는 것을 확인한 뒤 강제로 바꾼다.
+# CSP는 Report-Only로 먼저 적용해 위반이 없음을 확인했다 (2026-12-04: 공개 페이지·관리 화면 0건,
+# 관리 화면의 S3 업로드 주소 허용, 목록 밖 주소는 위반으로 잡힘). 그 뒤 강제로 바꿨다.
+# 사이트에 새 외부 리소스(글꼴, 지도, 분석 스크립트 등)를 붙일 때는 이 목록에 먼저 더한다.
 # - script/style 'unsafe-inline': Next.js 정적 내보내기가 페이지마다 인라인 스크립트를 넣는다 (nonce를 쓸 서버가 없다)
 # - font-src jsdelivr: 프로토타입의 Cafe24 글꼴 (dohwa.css)
 # - connect-src media 버킷: 관리 화면이 사진·소개서를 S3로 바로 올린다 (presigned POST)
@@ -45,7 +47,7 @@ locals {
 
 resource "aws_cloudfront_response_headers_policy" "security" {
   name    = "${var.name}-security-headers"
-  comment = "Managed-SecurityHeadersPolicy와 같은 값 + CSP Report-Only"
+  comment = "Managed-SecurityHeadersPolicy와 같은 값 + CSP"
 
   security_headers_config {
     strict_transport_security {
@@ -68,13 +70,9 @@ resource "aws_cloudfront_response_headers_policy" "security" {
       mode_block = true
       override   = true
     }
-  }
-
-  custom_headers_config {
-    items {
-      header   = "Content-Security-Policy-Report-Only"
-      value    = local.csp
-      override = true
+    content_security_policy {
+      content_security_policy = local.csp
+      override                = true
     }
   }
 }
