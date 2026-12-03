@@ -7,7 +7,6 @@ GitHub Actions의 site-rebuild 워크플로를 실행한다 (workflow_dispatch).
 - 모으기: API는 마지막 요청 뒤 DEBOUNCE_SECONDS 동안 더 바뀌지 않으면 한 번만 보낸다 (사진 여러 장 정렬 등).
   GitHub도 같은 그룹에서 대기 중인 실행은 최신 하나만 남긴다 (concurrency)
 - 서버가 그 사이 재시작돼서 요청이 사라져도 괜찮다. 재시작은 배포 때뿐이고, 배포가 사이트를 다시 빌드한다
-- 블로그 가져오기(CLI)는 프로세스가 바로 끝나므로 wait=True로 즉시 보낸다
 
 콘텐츠 관리 API는 공개 내용이 바뀌는 모든 곳에서 request_rebuild를 부른다.
 """
@@ -31,14 +30,11 @@ _timer: threading.Timer | None = None
 _reasons: list[str] = []
 
 
-def request_rebuild(reason: str, wait: bool = False) -> None:
+def request_rebuild(reason: str) -> None:
     """재빌드를 요청한다. 실패해도 예외를 내지 않는다 (콘텐츠 저장은 이미 끝났다)."""
     global _timer
     SITE_REBUILD_REQUESTS.inc()
     log.info("site rebuild requested: %s", reason)
-    if wait:
-        dispatch([reason])
-        return
     with _lock:
         _reasons.append(reason)
         if _timer is None:

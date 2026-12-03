@@ -33,7 +33,7 @@ function channels(shop: Shop, includeStore: boolean): Channel[] {
   return includeStore ? list : list.filter((c) => c.key !== "store");
 }
 
-export function ChannelRow({ c, onNavigate }: { c: Channel; onNavigate?: () => void }) {
+function ChannelRow({ c, onNavigate }: { c: Channel; onNavigate?: () => void }) {
   const inner = (
     <>
       <span className={`channel-icon channel-${c.key}`}>{c.icon}</span>

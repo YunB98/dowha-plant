@@ -1,0 +1,38 @@
+# 의존성 보안 업데이트 (2026-12-04 보안 점검 뒤 추가)
+# - 버전 업데이트 PR은 주 1회, 한 번에 몇 개만. 보안 업데이트는 저장소 설정(Dependabot security updates)이 따로 바로 연다
+# - GitHub Actions는 커밋 해시로 고정해 두었고, Dependabot이 해시와 주석의 버전을 함께 올린다
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, timezone: Asia/Seoul }
+    open-pull-requests-limit: 3
+    groups:
+      actions: { patterns: ["*"] }
+
+  - package-ecosystem: pip
+    directory: /backend
+    schedule: { interval: weekly, day: monday, timezone: Asia/Seoul }
+    open-pull-requests-limit: 3
+
+  # 백엔드 이미지의 파이썬·데비안 보안 패치 (2026-12 점검 때 1.5년 묵은 3.13.5였다)
+  - package-ecosystem: docker
+    directory: /backend
+    schedule: { interval: weekly, day: monday, timezone: Asia/Seoul }
+    open-pull-requests-limit: 1
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly, day: monday, timezone: Asia/Seoul }
+    open-pull-requests-limit: 3
+    ignore:
+      # Next.js·React 메이저 업그레이드는 정적 내보내기 동작을 확인하며 따로 한다
+      - dependency-name: next
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react*
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: terraform
+    directory: /infra/envs/prod
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 2

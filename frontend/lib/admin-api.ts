@@ -61,8 +61,8 @@ export type Summary = {
   content: { cases: number; guides_published: number; showcase: number };
 };
 
-export type InquiryStatus = "received" | "contacted" | "quoted" | "confirmed" | "completed" | "canceled";
-export type InquiryType = "outreach" | "group_visit" | "corporate_order" | "other";
+type InquiryStatus = "received" | "contacted" | "quoted" | "confirmed" | "completed" | "canceled";
+type InquiryType = "outreach" | "group_visit" | "corporate_order" | "other";
 
 export const INQUIRY_STATUS: [InquiryStatus, string][] = [
   ["received", "접수"], ["contacted", "연락함"], ["quoted", "견적 보냄"],
@@ -107,7 +107,7 @@ export type InquiryDetail = Omit<InquiryListItem, "pii_purged"> & {
 
 export type GuideListItem = { id: number; title: string; status: string };
 
-export const SETTING_KEYS = [
+const SETTING_KEYS = [
   "contact.phone", "contact.kakao_url", "contact.naver_talk_url", "contact.instagram",
   "links.smartstore_url", "links.naver_place_url", "store.address", "store.hours", "outreach.service_area",
   "notice.order", "notice.shipping", "popup.title", "popup.subtitle",

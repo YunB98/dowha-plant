@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 const KEY = "dowha-attribution";
 
-export type Attribution = {
+type Attribution = {
   landing_referrer?: string;
   utm_source?: string;
   utm_medium?: string;
