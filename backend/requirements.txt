@@ -10,7 +10,7 @@ sqlalchemy==2.0.41
 psycopg[binary]==3.2.9
 alembic==1.16.2
 httpx==0.28.1
-prometheus-client==0.22.1
+prometheus-client==0.26.0
 argon2-cffi==25.1.0
 argon2-cffi-bindings==26.2.0
 itsdangerous==2.2.0
