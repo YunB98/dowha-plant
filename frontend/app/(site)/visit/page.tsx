@@ -38,7 +38,6 @@ export default async function VisitPage() {
               )}
               <ContactButton className="btn">상담하기</ContactButton>
             </div>
-            <p className="hint" style={{ marginTop: 12 }}>매장 사진은 디자인 콘셉트이며 실제 사진이 아닙니다.</p>
           </div>
         </div>
       </div>

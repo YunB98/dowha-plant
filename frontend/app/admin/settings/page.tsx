@@ -67,6 +67,19 @@ export default function SettingsPage() {
     }
   }
 
+  async function removeBrochure() {
+    if (!window.confirm("사이트에서 소개서를 내릴까요? 올라가 있던 파일은 지워지고 되돌릴 수 없어요.")) return;
+    setBrochure("내리는 중…");
+    try {
+      await api("/settings/brochure", { method: "DELETE" });
+      setData((d) => (d ? { ...d, "outreach.brochure_url": null } : d));
+      setBrochure("");
+      toast("소개서를 내렸어요. 5분쯤 뒤 사이트에서 소개서 버튼이 사라져요.");
+    } catch (err) {
+      setBrochure(err instanceof ApiError ? err.message : "내리지 못했어요.");
+    }
+  }
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!data) return;
@@ -122,12 +135,19 @@ export default function SettingsPage() {
             : "아직 올린 소개서가 없어요."}
           {" "}출강 문의 페이지에서 손님이 받아 볼 수 있어요.
         </p>
-        <label className="btn outline small" style={{ cursor: "pointer", justifySelf: "start" }}>
-          {brochure === "올리는 중…" ? brochure : data["outreach.brochure_url"] ? "새 소개서로 바꾸기" : "소개서 올리기"}
-          <input type="file" accept="application/pdf" onChange={uploadBrochure} hidden disabled={brochure === "올리는 중…"} />
-        </label>
+        <div className="button-row">
+          <label className="btn outline small" style={{ cursor: "pointer" }}>
+            {brochure === "올리는 중…" ? brochure : data["outreach.brochure_url"] ? "새 소개서로 바꾸기" : "소개서 올리기"}
+            <input type="file" accept="application/pdf" onChange={uploadBrochure} hidden disabled={brochure.endsWith("중…")} />
+          </label>
+          {data["outreach.brochure_url"] ? (
+            <button className="btn danger small" type="button" onClick={removeBrochure} disabled={brochure.endsWith("중…")}>
+              {brochure === "내리는 중…" ? brochure : "소개서 내리기"}
+            </button>
+          ) : null}
+        </div>
         <span className="hint">PDF, 20MB 이하. 바로 사이트에 반영돼요 (따로 저장하지 않아도 돼요).</span>
-        {brochure && brochure !== "올리는 중…" ? <p className="field-error">{brochure}</p> : null}
+        {brochure && !brochure.endsWith("중…") ? <p className="field-error">{brochure}</p> : null}
       </div>
       {error ? <p className="field-error" role="alert" style={{ marginBottom: 12 }}>{error}</p> : null}
       <button className="btn" type="submit" disabled={busy}>{busy ? "저장하는 중…" : "저장하기"}</button>

@@ -19,9 +19,9 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
@@ -345,3 +345,30 @@ def replace_brochure(
     log.info("brochure replaced: admin=%s", admin.username)
     request_rebuild("brochure replaced")  # 처음 올리면 사이트에 소개서 버튼이 생긴다 (빌드 때 주소를 넣는다)
     return {"brochure_url": public_url(BROCHURE_KEY)}
+
+
+@router.delete("/settings/brochure", status_code=204, response_class=Response)
+def delete_brochure(
+    db: Session = Depends(get_db),
+    storage: Storage = Depends(get_storage),
+    admin: AdminUser = Depends(current_admin),
+) -> Response:
+    """소개서를 내린다. 파일부터 지운다 (공개 주소라 DB만 지우면 파일이 계속 열린다).
+    site 버킷은 버전 관리를 하지 않아 지운 파일은 되돌릴 수 없다. 없는 상태에서 불러도 204."""
+    try:
+        storage.delete(storage.site_bucket, BROCHURE_KEY)
+    except StorageError as e:
+        STORAGE_ERRORS.labels(operation="delete").inc()
+        log.exception("brochure delete failed")
+        raise HTTPException(status_code=503) from e
+    db.execute(delete(Setting).where(Setting.key == "outreach.brochure_s3_key"))
+    db.commit()
+    try:
+        storage.invalidate([f"/{BROCHURE_KEY}"])
+    except StorageError:
+        # 파일은 지워졌다. CloudFront 캐시(5분)가 끝나면 더 열리지 않는다
+        STORAGE_ERRORS.labels(operation="invalidate").inc()
+        log.exception("brochure invalidation failed")
+    log.info("brochure removed: admin=%s", admin.username)
+    request_rebuild("brochure removed")  # 사이트의 소개서 버튼을 없앤다
+    return Response(status_code=204)
