@@ -96,10 +96,10 @@ data "aws_iam_policy_document" "app" {
     resources = ["${var.backup_bucket_arn}/*"]
   }
 
-  # 소개서 PDF 교체 (API: PUT /admin/settings/brochure → files/brochure.pdf)
+  # 소개서 PDF 교체·내리기 (API: PUT·DELETE /admin/settings/brochure → files/brochure.pdf)
   statement {
     sid       = "SiteFiles"
-    actions   = ["s3:PutObject"]
+    actions   = ["s3:PutObject", "s3:DeleteObject"]
     resources = ["${var.site_bucket_arn}/files/*"]
   }
 

@@ -282,6 +282,29 @@ def test_brochure_must_be_pdf(admin_client: TestClient, storage: FakeStorage) ->
     assert admin_client.put(f"{A}/settings/brochure", json={"s3_key": key}).status_code == 422
 
 
+def test_delete_brochure(admin_client: TestClient, client: TestClient, storage: FakeStorage) -> None:
+    key = upload(admin_client, storage, body=PDF, content_type="application/pdf", purpose="brochure")
+    admin_client.put(f"{A}/settings/brochure", json={"s3_key": key})
+    storage.invalidations.clear()
+    before = rebuilds()
+
+    assert admin_client.delete(f"{A}/settings/brochure").status_code == 204
+    assert ("site", "files/brochure.pdf") not in storage.objects  # 공개 주소의 파일부터 지운다
+    assert storage.invalidations == [["/files/brochure.pdf"]]
+    assert rebuilds() == before + 1  # 사이트의 소개서 버튼이 사라지게
+    assert client.get("/api/v1/store").json()["outreach"]["brochure_url"] is None
+    assert admin_client.get(f"{A}/settings").json()["outreach.brochure_url"] is None
+    assert admin_client.delete(f"{A}/settings/brochure").status_code == 204  # 없어도 그대로 성공
+
+
+def test_delete_brochure_keeps_setting_when_file_delete_fails(admin_client: TestClient, client: TestClient, storage: FakeStorage) -> None:
+    key = upload(admin_client, storage, body=PDF, content_type="application/pdf", purpose="brochure")
+    admin_client.put(f"{A}/settings/brochure", json={"s3_key": key})
+    storage.fail.add("delete")
+    assert admin_client.delete(f"{A}/settings/brochure").status_code == 503  # 파일이 남았는데 링크만 지우지 않는다
+    assert client.get("/api/v1/store").json()["outreach"]["brochure_url"] is not None
+
+
 def test_brochure_invalidation_failure_still_ok(admin_client: TestClient, storage: FakeStorage) -> None:
     key = upload(admin_client, storage, body=PDF, content_type="application/pdf", purpose="brochure")
     storage.fail.add("invalidate")

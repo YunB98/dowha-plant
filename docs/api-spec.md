@@ -382,6 +382,7 @@ QR 코드는 삭제 API가 없다. 이미 인쇄된 카드가 있기 때문에 �
 | `GET /admin/settings` | 사장님이 바꿀 수 있는 설정 (연락처, 외부 링크, 주소, 영업시간, 출강 지역, 소개서) |
 | `PATCH /admin/settings` | `{ "store.hours": "..." }`처럼 바꿀 키만 보낸다. 키별 형식 검증 |
 | `PUT /admin/settings/brochure` | `{ "s3_key": "uploads/tmp/....pdf" }` → PDF인지 확인(`%PDF-`), site 버킷 `files/brochure.pdf`로 옮기고 CloudFront 캐시를 무효화. 응답 `{ "brochure_url": "..." }` |
+| `DELETE /admin/settings/brochure` | 소개서를 내린다: site 버킷 `files/brochure.pdf` 삭제(먼저, 공개 주소라서) → 설정 삭제 → CloudFront 무효화 → 사이트 재빌드. 파일 삭제가 실패하면 503이고 설정은 그대로. 없어도 204 |
 
 `privacy.retention_months` 같은 운영 설정은 운영자(SQLAdmin)만 바꾼다.
 
