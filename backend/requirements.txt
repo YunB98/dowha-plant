@@ -1,19 +1,19 @@
-fastapi==0.165.0
+fastapi==0.165.1
 # FastAPI가 끌어오는 웹 프레임워크. 보안 수정(CVE-2025-54121, CVE-2025-62727 외 5건)이 들어간 1.3.1 이상
 starlette==1.10.0
 # FastAPI가 끌어오는 의존성이라 고정하지 않으면 빌드할 때마다 최신이 들어온다.
 # 2.12로 올릴 때는 점 들어간 alias 필드(설정 키) 경고를 확인한다.
-pydantic==2.11.7
-uvicorn==0.34.3
-pydantic-settings==2.10.1
+pydantic==2.14.4
+uvicorn==0.55.0
+pydantic-settings==2.16.4
 sqlalchemy==2.0.58
-psycopg[binary]==3.2.9
-alembic==1.16.2
-httpx==0.28.1
+psycopg[binary]==3.3.9
+alembic==1.20.1
+httpx==0.29.0
 prometheus-client==0.26.0
 argon2-cffi==25.1.0
 argon2-cffi-bindings==26.2.0
 itsdangerous==2.2.0
 segno==1.6.6
 # AWS 서명·자격 증명만 쓴다. boto3는 메모리를 약 45MB 더 쓴다 (ADR 0026)
-botocore==1.39.4
+botocore==1.44.18
