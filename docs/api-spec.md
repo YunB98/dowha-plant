@@ -400,6 +400,7 @@ QR 코드는 삭제 API가 없다. 이미 인쇄된 카드가 있기 때문에 �
 | `links.naver_place_url` | `https://naver.me`, `map.naver.com`, `place.naver.com` |
 | `store.address`, `store.hours`, `outreach.service_area` | 200자 이하 |
 | `notice.order`, `notice.shipping` | 2000자 이하. 모든 식물 상세 아래의 "주문 전 유의사항"·"배송 안내" (ADR 0031) |
+| `notice.options` | 200자 이하. 구매할 때 고를 수 있는 추가 옵션, 쉼표로 나눔 (예: `리본, 메시지 카드`). 식물 상세 정보 표에 보인다 |
 | `popup.title`, `popup.subtitle` | 60자, 120자 이하. 인기 상품 팝업 문구 (비면 기본 문구) |
 
 설정을 바꾸면 사이트 재빌드를 요청한다 (모두 손님 화면에 보이는 값이다).

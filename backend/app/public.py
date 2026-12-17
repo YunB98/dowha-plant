@@ -153,6 +153,8 @@ STORE_KEYS: dict[str, tuple[str, str]] = {
     # 모든 식물 상세 아래에 붙는 안내 (ADR 0031). 한 줄에 하나
     "notice.order": ("notice", "order"),
     "notice.shipping": ("notice", "shipping"),
+    # 구매할 때 고를 수 있는 추가 옵션 (쉼표로 나눔, 예: 리본, 메시지 카드). 식물 상세 정보 표에 보인다
+    "notice.options": ("notice", "options"),
     # 인기 상품 팝업 문구. 비어 있으면 화면이 기본 문구를 쓴다. 상품은 식물의 is_featured
     "popup.title": ("popup", "title"),
     "popup.subtitle": ("popup", "subtitle"),

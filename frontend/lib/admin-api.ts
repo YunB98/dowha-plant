@@ -110,7 +110,7 @@ export type GuideListItem = { id: number; title: string; status: string };
 const SETTING_KEYS = [
   "contact.phone", "contact.kakao_url", "contact.naver_talk_url", "contact.instagram",
   "links.smartstore_url", "links.naver_place_url", "store.address", "store.hours", "outreach.service_area",
-  "notice.order", "notice.shipping", "popup.title", "popup.subtitle",
+  "notice.order", "notice.shipping", "notice.options", "popup.title", "popup.subtitle",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export type Settings = Record<SettingKey, string | null> & { "outreach.brochure_url": string | null };

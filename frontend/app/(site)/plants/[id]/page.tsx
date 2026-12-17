@@ -74,6 +74,9 @@ export default async function PlantDetail({ params }: Props) {
             {p.size ? <div><dt>크기</dt><dd>{p.size}</dd></div> : null}
             {p.purposes.length ? <div><dt>추천 목적</dt><dd>{p.purposes.join(" · ")}</dd></div> : null}
             {p.saleStatus ? <div><dt>판매 상태</dt><dd>{SALE_LABEL[p.saleStatus]}</dd></div> : null}
+            {shop.options.length && !sold ? (
+              <div className="detail-options"><dt>추가 옵션</dt><dd>{shop.options.join(" · ")}<small>구매할 때 원하시면 함께 준비해 드려요 (선택)</small></dd></div>
+            ) : null}
           </dl>
           <div className="button-row">
             {p.storeUrl && !sold ? (

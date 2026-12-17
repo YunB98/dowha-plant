@@ -44,7 +44,7 @@ type ApiImage = { id: number; image_url: string; alt_text: string };
 type ApiStore = {
   contact: { phone: string | null; kakao_url: string | null; naver_talk_url: string | null; instagram: string | null };
   links: { smartstore_url: string | null; naver_place_url: string | null };
-  notice: { order: string | null; shipping: string | null };
+  notice: { order: string | null; shipping: string | null; options: string | null };
   popup: { title: string | null; subtitle: string | null };
   store: { address: string | null; hours: string | null };
   outreach: { service_area: string | null; brochure_url: string | null };
@@ -76,6 +76,9 @@ type ApiGuideDetail = ApiGuide & {
 
 // ---------- 가게 정보 ----------
 
+/** "리본, 메시지 카드" → ["리본", "메시지 카드"] (쉼표·가운뎃점·줄바꿈 모두 나눔) */
+const splitOptions = (text: string | null) => (text ?? "").split(/[,·\n]/).map((o) => o.trim()).filter(Boolean);
+
 export async function getShop(): Promise<Shop> {
   if (!USE_API) return SHOP;
   const s = await get<ApiStore>("/store");
@@ -93,6 +96,7 @@ export async function getShop(): Promise<Shop> {
     brochureUrl: s.outreach.brochure_url,
     noticeOrder: s.notice.order ?? "",
     noticeShipping: s.notice.shipping ?? "",
+    options: splitOptions(s.notice.options),
     popupTitle: s.popup.title ?? "",
     popupSubtitle: s.popup.subtitle ?? "",
   };

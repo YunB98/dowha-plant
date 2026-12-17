@@ -28,6 +28,10 @@ const GROUPS: [string, FieldDef[]][] = [
     ["notice.shipping", "배송 안내", { textarea: true, rows: 8, max: 2000,
       hint: "한 줄에 하나씩. 예: 배송비는 4,000원입니다. / 전주 전 지역 무료 차량 배송" }],
   ]],
+  ["구매 옵션", [
+    ["notice.options", "추가 옵션", { max: 200, placeholder: "리본, 메시지 카드",
+      hint: "손님이 구매할 때 고를 수 있는 옵션이에요. 쉼표로 나눠 써 주세요. 모든 식물 상세의 정보 표에 보이고, 비우면 숨겨요." }],
+  ]],
   ["인기 상품 팝업", [
     ["popup.title", "팝업 제목", { max: 60, placeholder: "지금 이 순간 가장 사랑받는 식물" }],
     ["popup.subtitle", "팝업 설명", { max: 120, placeholder: "처음 오신 분께 도화에서 가장 많이 찾는 식물을 소개해요.",

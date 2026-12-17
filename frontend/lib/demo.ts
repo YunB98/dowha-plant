@@ -43,6 +43,7 @@ export type Shop = {
   naverPlaceUrl: string | null; // 오시는 길의 지도 버튼 (없으면 주소로 네이버 지도 검색)
   noticeOrder: string; // 식물 상세 아래 "주문 전 유의사항" (한 줄에 하나, ADR 0031)
   noticeShipping: string; // 식물 상세 아래 "배송 안내"
+  options: string[]; // 구매할 때 고를 수 있는 추가 옵션 (식물 상세 정보 표, 비면 숨김)
   popupTitle: string; // 인기 상품 팝업 제목 (비면 기본 문구)
   popupSubtitle: string;
   brochureUrl: string | null;
@@ -76,6 +77,7 @@ export const SHOP: Shop = {
   naverPlaceUrl: null,
   noticeOrder: "식물은 생장 과정과 환경에 따라 잎의 모양, 크기, 수형이 사진과 조금씩 다를 수 있습니다.\n살아있는 식물 특성상 단순 변심에 의한 교환이나 환불은 어렵습니다.",
   noticeShipping: "전주 전 지역은 거리에 상관없이 무료로 배송해 드립니다.\n그 외 지역은 별도로 문의 부탁드립니다.",
+  options: ["리본", "메시지 카드"],
   popupTitle: "",
   popupSubtitle: "",
   brochureUrl: null,
