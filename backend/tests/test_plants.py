@@ -122,3 +122,14 @@ def test_notices_and_popup_settings(admin_client: TestClient, client: TestClient
     assert store["notice"]["shipping"].splitlines()[1] == "전주 전 지역 무료 차량 배송"
     assert store["popup"] == {"title": "지금 이 순간 가장 핫한 상품!", "subtitle": None}
     assert admin_client.patch(f"{A}/settings", json={"popup.title": "x" * 61}).status_code == 422
+
+
+def test_purchase_options_setting(admin_client: TestClient, client: TestClient) -> None:
+    # 마이그레이션 0006이 처음 값을 넣는다
+    assert client.get("/api/v1/store").json()["notice"]["options"] == "리본, 메시지 카드"
+    assert admin_client.patch(f"{A}/settings", json={"notice.options": "리본, 메시지 카드, 포장"}).status_code == 200
+    assert client.get("/api/v1/store").json()["notice"]["options"] == "리본, 메시지 카드, 포장"
+    # 비우면 손님 화면에서 숨는다 (null)
+    assert admin_client.patch(f"{A}/settings", json={"notice.options": None}).status_code == 200
+    assert client.get("/api/v1/store").json()["notice"]["options"] is None
+    assert admin_client.patch(f"{A}/settings", json={"notice.options": "x" * 201}).status_code == 422

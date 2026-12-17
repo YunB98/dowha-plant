@@ -63,7 +63,10 @@ dialog .check-field input { width: auto; min-height: 0; }
 .plant-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .plant-lines li { position: relative; padding-left: 18px; line-height: 1.75; }
 .plant-lines li::before { content: "✱"; position: absolute; left: 0; top: 0; color: #b04b47; font-size: 12px; }
+.detail-options small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 @media (max-width: 720px) {
+  /* 휴대폰: 대표 사진을 원래 비율로 (휴대폰 사진은 세로 3:4라 거의 정사각형 칸에서는 위아래가 잘렸다) */
+  .detail > img { aspect-ratio: auto; height: auto; }
   .plant-body { margin-top: 48px; padding-top: 34px; }
   .plant-care div { grid-template-columns: 70px 1fr; }
 }

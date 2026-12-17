@@ -62,6 +62,7 @@ class SettingsUpdate(BaseModel):
     outreach_service_area: str | None = Field(None, alias="outreach.service_area", max_length=200)
     notice_order: str | None = Field(None, alias="notice.order", max_length=2000)
     notice_shipping: str | None = Field(None, alias="notice.shipping", max_length=2000)
+    notice_options: str | None = Field(None, alias="notice.options", max_length=200)
     popup_title: str | None = Field(None, alias="popup.title", max_length=60)
     popup_subtitle: str | None = Field(None, alias="popup.subtitle", max_length=120)
 
