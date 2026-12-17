@@ -24,3 +24,10 @@
 
 ## 영향
 - 메모리 사용이 약 200MB 늘어난다. t4g.small(2GB)에서 전체 사용량을 모니터링하고, 부족하면 t4g.medium으로 올린다.
+
+## 적용 (2026-12-17)
+- 출시(11/30) 뒤에도 추적 스크립트가 사이트에 없어 방문 수를 알 수 없었다. CloudFront 요청 수로는 사람·봇·UptimeRobot 점검이 섞여 구분되지 않았다.
+- Umami에 사이트(dowha-plant.shop)를 등록하고, 손님 화면 레이아웃(`frontend/app/(site)/layout.tsx`)에 스크립트를 넣었다.
+  - 출시 빌드(SITE_STAGE=live)에서만 넣고, `data-domains`로 dowha-plant.shop에서 열렸을 때만 보낸다
+  - 관리 화면은 세지 않는다
+  - CSP는 같은 도메인(`'self'`)이라 바꿀 것이 없다
